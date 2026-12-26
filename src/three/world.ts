@@ -562,7 +562,8 @@ export class World {
       const visible = Math.abs(p.p.group.position.x - me.x) < 130 && Math.abs(p.p.group.position.z - me.z) < 130;
       p.p.group.visible = visible;
       if (visible) {
-        p.p.animate(p.s * 2.6, 0.75);\n        setAnimatedMotion(p.p.group, "walk");
+        p.p.animate(p.s * 2.6, 0.75);
+        setAnimatedMotion(p.p.group, "walk");
         p.p.group.position.y += 0.04;
       }
     }
@@ -579,7 +580,8 @@ export class World {
         if (!working) g.rotation.y = Math.atan2(x - g.position.x, z - g.position.z);
         g.position.x = x;
         g.position.z = z;
-        w.person.animate(this.clock * (working ? 7 : 4), working ? 0.3 : 0.6);\n        setAnimatedMotion(g, working ? "work" : "walk");
+        w.person.animate(this.clock * (working ? 7 : 4), working ? 0.3 : 0.6);
+        setAnimatedMotion(g, working ? "work" : "walk");
         g.position.y += 0.06;
       }
     });
