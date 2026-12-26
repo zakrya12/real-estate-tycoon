@@ -4,6 +4,7 @@ import { Builder } from "./builder";
 import { palm, sign, tower, tree, villa } from "./buildings";
 import { mat } from "./materials";
 import { car } from "./vehicles";
+import { upgradeGroupWithGLB } from "./assets";
 
 export interface AABB {
   x0: number;
@@ -100,15 +101,34 @@ export function buildCity() {
         flat.box(mat.paving(), BLOCK - 6, 0.04, BLOCK - 6, cx, 0.02, cz);
         for (const [ox, oz] of [[-13, -13], [13, -13], [-13, 13], [13, 13]]) {
           const floors = 8 + Math.floor(r() * 11);
-          b.at(cx + ox, 0, cz + oz, 0, () => {
-            if (r() < 0.72) {
-              tower(b, 0, 0, design(r, floors), false);
-              colliders.push(aabb(cx + ox, cz + oz, 20, 23));
-            } else {
+          if (r() < 0.72) {
+            const buildingBuilder = new Builder();
+            tower(buildingBuilder, 0, 0, design(r, floors), false);
+            const cityBuilding = buildingBuilder.build(true);
+            cityBuilding.position.set(cx + ox, 0, cz + oz);
+            root.add(cityBuilding);
+            const roll = r();
+            const asset = roll < 0.18
+              ? "https://mint.gg/free-3d-models/download/hotel-building.glb"
+              : roll < 0.58
+                ? "https://mint.gg/free-3d-models/download/glass-office-building.glb"
+                : "https://mint.gg/free-3d-models/download/glass-skyscraper-tower.glb";
+            void upgradeGroupWithGLB(
+              cityBuilding,
+              asset,
+              asset.includes("hotel")
+                ? { width: 22, depth: 18, height: 30 }
+                : asset.includes("office")
+                  ? { width: 20, depth: 23 }
+                  : { width: 20, depth: 23, height: Math.max(38, floors * 3.5) },
+            );
+            colliders.push(aabb(cx + ox, cz + oz, 20, 23));
+          } else {
+            b.at(cx + ox, 0, cz + oz, 0, () => {
               villa(b, 24, 24, { ...design(r, 2), features: r() < 0.5 ? ["garden", "parking"] : ["pool", "garden"] });
-              colliders.push(aabb(cx + ox, cz + oz - 2.5, 15, 11));
-            }
-          });
+            });
+            colliders.push(aabb(cx + ox, cz + oz - 2.5, 15, 11));
+          }
         }
       } else if (kind === "park") {
         flat.box(mat.grass(), BLOCK - 6, 0.08, BLOCK - 6, cx, 0.02, cz);
@@ -133,7 +153,12 @@ export function buildCity() {
         }
       } else if (kind === "hq") {
         flat.box(mat.paving(), BLOCK - 6, 0.04, BLOCK - 6, cx, 0.02, cz);
-        b.at(cx, 0, cz - 9, 0, () => tower(b, 0, 0, { style: "modern", color: 0x39424c, floors: 9, quality: "elite", features: [] }, false));
+        const hqBuilder = new Builder();
+        tower(hqBuilder, 0, 0, { style: "modern", color: 0x39424c, floors: 9, quality: "elite", features: [] }, false);
+        const hqBuilding = hqBuilder.build(true);
+        hqBuilding.position.set(cx, 0, cz - 9);
+        root.add(hqBuilding);
+        void upgradeGroupWithGLB(hqBuilding, "https://mint.gg/free-3d-models/download/glass-office-building.glb", { width: 20, depth: 23 });
         colliders.push(aabb(cx, cz - 9, 20, 23));
         for (const x of [-19, 19]) for (const z of [-18, -6, 6, 18]) palm(b, cx + x, cz + z, 6.5);
         for (let x = -13; x <= 13; x += 4.5) flat.box(white, 0.12, 0.02, 5.5, cx + x, 0.06, cz + 17);
