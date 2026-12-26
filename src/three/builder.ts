@@ -78,6 +78,7 @@ export class Builder {
 }
 
 export function disposeGroup(g: THREE.Object3D) {
+  g.userData.assetUpgradeCancelled = true;
   g.traverse((o) => {
     if (o instanceof THREE.Mesh) o.geometry.dispose();
   });
