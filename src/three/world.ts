@@ -3,7 +3,7 @@ import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { BLOCKS, HALF, LOTS, PITCH, ZONE_LEVEL, blockCenter, type Design, type LotDef } from "../game/data";
 import { level, type GameState } from "../game/economy";
 import { disposeGroup } from "./builder";
-import { upgradeGroupWithGLB } from "./assets";
+import { setAnimatedMotion, updateAnimatedAssets, upgradeGroupWithAnimatedGLB, upgradeGroupWithGLB } from "./assets";
 import { buildingHeight, constructionSite, finishedBuilding, footprint } from "./buildings";
 import { person, type Person } from "./characters";
 import { aabb, buildCity, vacantLot, type AABB } from "./city";
@@ -124,6 +124,7 @@ export class World {
     this.playerCar.group.position.set(HQ.x - 14, 0.04, HQ.z + 17);
     this.playerCar.group.rotation.y = Math.PI;
     this.scene.add(this.player.group, this.playerCar.group);
+    void upgradeGroupWithAnimatedGLB(this.player.group, "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb", { height: 1.78 }, "player");
     this.spawnTraffic(low ? 6 : 12);
     this.spawnPeds(low ? 10 : 26);
     this.bindInput();
@@ -252,6 +253,20 @@ export class World {
           depth: Math.min(fp.d - 2, 20),
         });
       }
+      if (!building && lot.zone === "tower") {
+        void upgradeGroupWithGLB(group, "https://mint.gg/free-3d-models/download/glass-skyscraper-tower.glb", {
+          width: Math.min(fp.w - 2, 20),
+          depth: Math.min(fp.d - 2, 23),
+          height: buildingHeight(lot.zone, ls.design.floors),
+        });
+      }
+      if (!building && lot.zone === "hotel") {
+        void upgradeGroupWithGLB(group, "https://mint.gg/free-3d-models/download/hotel-building.glb", {
+          width: Math.min(fp.w - 2, 34),
+          depth: Math.min(fp.d - 2, 18),
+          height: buildingHeight(lot.zone, ls.design.floors),
+        });
+      }
       const c = rot(0, fp.z);
       colliders.push(aabb(c.x, c.z, fp.w + 0.4, fp.d + 0.4));
       if (building) {
@@ -270,10 +285,10 @@ export class World {
           const h = lot.zone === "villa" ? 16 : buildingHeight(lot.zone, ls.design.floors) + 8;
           put(towerCrane(h, lot.zone === "villa" ? 10 : 18), lot.w / 2 - 2.8, fp.z, 0);
         }
-        const n = Math.max(2, Math.min(lot.zone === "villa" ? 4 : 8, Math.round(state.workers / 3)));
+        const n = Math.max(1, Math.min(lot.zone === "villa" ? 2 : 2, Math.round(state.workers / 3)));
         for (let k = 0; k < n; k++) {
           const p = person({ shirt: k % 2 ? 0x3b5d7a : 0x55606b, pants: 0x34383e, outfit: "worker", skin: [0xc99070, 0x8d5a3b][k % 2] });
-          void upgradeGroupWithGLB(p.group, "https://cdn.mint.gg/owned-artifacts/c84328c69e23540cc8821f44fba8da12a90570484d992736dbd5d259fdf574e6", { height: 1.88 });
+          void upgradeGroupWithAnimatedGLB(p.group, "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb", { height: 1.78 }, "worker");
           this.scene.add(p.group);
           workers.push({ person: p, cx: c.x, cz: c.z, rx: 0, rz: 0, t: (k / n) * Math.PI * 2, speed: 0.12 + (k % 3) * 0.03 });
           const a = workers[workers.length - 1];
@@ -503,7 +518,7 @@ export class World {
         this.walkPhase += Math.hypot(p.x - px, p.z - pz) * (run ? 1.6 : 2.6);
         moving = run ? 1.2 : 0.85;
       }
-      this.player.animate(this.walkPhase, moving);
+      this.player.animate(this.walkPhase, moving);\n      setAnimatedMotion(this.player.group, moving <= 0.05 ? "idle" : moving > 1 ? "run" : "walk");
       this.player.group.rotation.y = this.heading;
     }
   }
@@ -546,7 +561,7 @@ export class World {
       const visible = Math.abs(p.p.group.position.x - me.x) < 130 && Math.abs(p.p.group.position.z - me.z) < 130;
       p.p.group.visible = visible;
       if (visible) {
-        p.p.animate(p.s * 2.6, 0.75);
+        p.p.animate(p.s * 2.6, 0.75);\n        setAnimatedMotion(p.p.group, "walk");
         p.p.group.position.y += 0.04;
       }
     }
@@ -563,7 +578,7 @@ export class World {
         if (!working) g.rotation.y = Math.atan2(x - g.position.x, z - g.position.z);
         g.position.x = x;
         g.position.z = z;
-        w.person.animate(this.clock * (working ? 7 : 4), working ? 0.3 : 0.6);
+        w.person.animate(this.clock * (working ? 7 : 4), working ? 0.3 : 0.6);\n        setAnimatedMotion(g, working ? "work" : "walk");
         g.position.y += 0.06;
       }
     });
