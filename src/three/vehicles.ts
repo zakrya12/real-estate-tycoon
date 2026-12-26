@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Builder } from "./builder";
+import { upgradeGroupWithGLB } from "./assets";
 import { mat } from "./materials";
 
 export type CarKind = "sedan" | "suv" | "sport";
@@ -85,7 +86,9 @@ export function car(color: number, kind: CarKind = "sedan"): Vehicle {
     for (const s of [-1, 1]) b.box(trim, 0.08, 0.22, 0.16, s * 0.6, 0.98, -2.05);
   }
   if (kind === "suv") for (const s of [-1, 1]) b.box(mat.chrome(), 0.07, 0.07, 1.8, s * 0.6, roof + 0.2, -0.85);
-  const group = b.build();
+  const group = new THREE.Group();
+  const body = b.build();
+  group.add(body);
   const wheels: THREE.Object3D[] = [];
   for (const z of [axF, axR]) for (const s of [-1, 1]) {
     const w = wheel(0.43, 0.3);
@@ -93,6 +96,7 @@ export function car(color: number, kind: CarKind = "sedan"): Vehicle {
     group.add(w);
     wheels.push(w);
   }
+  void upgradeGroupWithGLB(body, "https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922", { depth: 4.6 });
   return { group, wheels };
 }
 
