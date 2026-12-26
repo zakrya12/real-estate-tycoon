@@ -109,10 +109,10 @@ export function buildCity() {
             root.add(cityBuilding);
             const roll = r();
             const asset = roll < 0.18
-              ? "https://mint.gg/free-3d-models/download/hotel-building.glb"
+              ? "/3d-assets/models/hotel.glb"
               : roll < 0.58
-                ? "https://mint.gg/free-3d-models/download/glass-office-building.glb"
-                : "https://mint.gg/free-3d-models/download/glass-skyscraper-tower.glb";
+                ? "/3d-assets/models/glass-office.glb"
+                : "/3d-assets/models/glass-skyscraper.glb";
             void upgradeGroupWithGLB(
               cityBuilding,
               asset,
@@ -158,7 +158,7 @@ export function buildCity() {
         const hqBuilding = hqBuilder.build(true);
         hqBuilding.position.set(cx, 0, cz - 9);
         root.add(hqBuilding);
-        void upgradeGroupWithGLB(hqBuilding, "https://mint.gg/free-3d-models/download/glass-office-building.glb", { width: 20, depth: 23 });
+        void upgradeGroupWithGLB(hqBuilding, "/3d-assets/models/glass-office.glb", { width: 20, depth: 23 });
         colliders.push(aabb(cx, cz - 9, 20, 23));
         for (const x of [-19, 19]) for (const z of [-18, -6, 6, 18]) palm(b, cx + x, cz + z, 6.5);
         for (let x = -13; x <= 13; x += 4.5) flat.box(white, 0.12, 0.02, 5.5, cx + x, 0.06, cz + 17);
