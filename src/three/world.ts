@@ -182,6 +182,7 @@ export class World {
       );
       const i = (n * 7) % 4, j = (n * 5 + Math.floor(n / 4)) % 4;
       this.scene.add(p.group);
+      if (n < 8) void upgradeGroupWithAnimatedGLB(p.group, "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb", { height: 1.78 }, "pedestrian");
       this.peds.push({ p, cx: blockCenter(i), cz: blockCenter(j), s: (n * 53) % 200, dir: n % 2 ? 1 : -1, speed: 1.2 + (n % 4) * 0.15 });
     }
   }
