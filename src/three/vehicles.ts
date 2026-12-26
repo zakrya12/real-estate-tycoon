@@ -96,7 +96,7 @@ export function car(color: number, kind: CarKind = "sedan"): Vehicle {
     group.add(w);
     wheels.push(w);
   }
-  void upgradeGroupWithGLB(body, "https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922", { depth: 4.6 });
+  void upgradeGroupWithGLB(body, "/3d-assets/models/modern-car.glb", { depth: 4.6 });
   return { group, wheels };
 }
 
