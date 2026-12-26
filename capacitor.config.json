@@ -1,0 +1,6 @@
+{
+  "appId": "com.realestatetycoon.game",
+  "appName": "Real Estate Tycoon",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0f172a" }
+}

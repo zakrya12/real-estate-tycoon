@@ -1,0 +1,274 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LEVELS, lotById, type Design } from "./game/data";
+import { MISSIONS, level, money, parseSave, type Result } from "./game/economy";
+import { getState, hasSave, reset, save, setState, startClock, subscribe, useGame } from "./game/store";
+import { World, type Near, type TimeMode } from "./three/world";
+import CompanyPanel, { TABS, type CompanyTab } from "./ui/CompanyPanel";
+import LotPanel from "./ui/LotPanel";
+import { Bar, Button, Panel } from "./ui/common";
+import { Joystick, Minimap, Speedometer } from "./ui/Controls";
+
+type Open = { type: "lot"; id: string } | { type: "company"; tab: CompanyTab } | { type: "settings" } | null;
+
+export default function App() {
+  const state = useGame();
+  const host = useRef<HTMLDivElement>(null);
+  const [world, setWorld] = useState<World | null>(null);
+  const [error, setError] = useState("");
+  const [started, setStarted] = useState(false);
+  const [open, setOpen] = useState<Open>(null);
+  const [near, setNear] = useState<Near>(null);
+  const [toast, setToast] = useState<{ text: string; ok: boolean; id: number } | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const [low, setLow] = useState(() => window.matchMedia("(pointer: coarse)").matches);
+  const [time, setTime] = useState<TimeMode>("day");
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [name, setName] = useState(() => getState().company);
+  const [driving, setDriving] = useState(false);
+  const touch = useRef(window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window).current;
+  const speedRef = useRef(0);
+  speedRef.current = started ? speed : 0;
+
+  const notify = useCallback((r: Result | { ok: boolean; message: string }) => setToast({ text: r.message, ok: r.ok, id: Date.now() }), []);
+
+  // create the 3D world once
+  useEffect(() => {
+    let w: World | null = null;
+    let unsub = () => {};
+    const id = setTimeout(() => {
+      try {
+        w = new World(host.current!, { onNear: setNear, onPick: (lot) => setOpen({ type: "lot", id: lot }) }, low);
+        w.sync(getState());
+        unsub = subscribe(() => w!.sync(getState()));
+        (window as unknown as { __ret: unknown }).__ret = w;
+        setWorld(w);
+      } catch (e) {
+        console.error(e);
+        setError("تعذّر تشغيل الرسوميات ثلاثية الأبعاد. تأكد أن المتصفح يدعم WebGL 2.");
+      }
+    }, 50);
+    return () => {
+      clearTimeout(id);
+      unsub();
+      w?.dispose();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => startClock(() => speedRef.current), []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  // announce simulation events (completions, sales)
+  const lastLog = useRef(state.log[0]);
+  useEffect(() => {
+    const top = state.log[0];
+    if (top && (top.text !== lastLog.current?.text || top.day !== lastLog.current?.day)) notify({ ok: top.kind !== "bad", message: top.text });
+    lastLog.current = top;
+  }, [state.log, notify]);
+
+  // camera focus follows the opened property
+  const openLot = open?.type === "lot" ? open.id : null;
+  useEffect(() => {
+    if (!world) return;
+    if (!openLot) world.setPreview(null);
+    world.setFocus(openLot);
+  }, [world, openLot]);
+
+  useEffect(() => {
+    if (!world) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.code === "Escape") setOpen(null);
+      if (e.code === "KeyE" && near) {
+        if (near.type === "lot") setOpen({ type: "lot", id: near.id });
+        else world.toggleCar();
+      }
+    };
+    window.addEventListener("keydown", key);
+    const poll = setInterval(() => setDriving(world.driving), 150);
+    return () => {
+      window.removeEventListener("keydown", key);
+      clearInterval(poll);
+    };
+  }, [world, near]);
+
+  const onPreview = useCallback((d: Design | null) => {
+    if (!world || !openLot) return;
+    if (d) world.setPreview(openLot, d);
+    else {
+      world.setPreview(null);
+      world.setFocus(openLot);
+    }
+  }, [world, openLot]);
+
+  const lv = level(state.xp);
+  const prevXp = LEVELS[lv - 1], nextXp = LEVELS[lv] ?? state.xp;
+  const claimable = MISSIONS.filter((m) => !state.claimed.includes(m.id) && m.value(state) >= m.goal).length;
+  const nextMission = MISSIONS.find((m) => !state.claimed.includes(m.id));
+
+  const begin = (fresh: boolean) => {
+    if (fresh) reset();
+    setState({ ...getState(), company: name.trim() || "شركتي العقارية" });
+    save();
+    setStarted(true);
+  };
+
+  const exportSave = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(getState())], { type: "application/json" }));
+    a.download = "real-estate-tycoon-save.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const importSave = async (f: File) => {
+    const s = parseSave(await f.text());
+    if (!s) return notify({ ok: false, message: "ملف الحفظ غير صالح" });
+    setState(s);
+    save();
+    notify({ ok: true, message: "تم تحميل الحفظ" });
+  };
+
+  return (
+    <div dir="rtl" className="fixed inset-0 select-none overflow-hidden bg-slate-900 font-sans">
+      <div ref={host} className="absolute inset-0" />
+
+      {!started && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-slate-950/70 p-4">
+          <div className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-950/80 p-6 text-center text-white backdrop-blur">
+            <p className="text-sm tracking-[0.4em] text-amber-300">REAL ESTATE</p>
+            <h1 className="text-5xl font-black tracking-tight">TYCOON</h1>
+            <p className="mt-2 text-sm text-slate-300">اشترِ الأراضي، صمّم الفلل والأبراج والفنادق، ابنِها، ثم بِعها أو أجّرها.</p>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} aria-label="اسم الشركة"
+              className="mt-4 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-center outline-none focus:border-amber-400" />
+            {error ? <p className="mt-4 text-rose-300">{error}</p> : !world ? (
+              <p className="mt-4 animate-pulse text-amber-200">جارٍ تشييد المدينة…</p>
+            ) : (
+              <div className="mt-4 grid gap-2">
+                {hasSave() && <Button variant="primary" onClick={() => begin(false)}>▶ متابعة (يوم {state.day})</Button>}
+                <Button variant={hasSave() ? "default" : "primary"} onClick={() => begin(true)}>✨ لعبة جديدة</Button>
+              </div>
+            )}
+            <p className="mt-4 text-xs leading-6 text-slate-400">
+              {touch ? "عصا التحكم للمشي والقيادة • اسحب للنظر • قرّب بإصبعين" : "WASD للحركة • Shift للجري • السحب للنظر • E تفاعل • F السيارة • M الخريطة"}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {started && world && (
+        <div className="pointer-events-none absolute inset-0 z-10">
+          {/* top bar */}
+          <header className="pointer-events-auto m-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-white/10 bg-slate-950/75 px-3 py-2 text-white backdrop-blur">
+            <div className="hidden text-sm font-bold text-amber-300 md:block">{state.company}</div>
+            <div>
+              <b className="text-lg tabular-nums" data-testid="cash">💰 {money(state.cash)}</b>
+              <span className={`mr-2 text-xs ${state.dailyNet >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{state.dailyNet >= 0 ? "+" : ""}{money(state.dailyNet)}/يوم</span>
+            </div>
+            <div className="w-28 text-xs">
+              <p>المستوى {lv}</p>
+              <Bar value={nextXp === prevXp ? 1 : (state.xp - prevXp) / (nextXp - prevXp)} />
+            </div>
+            <div className="text-xs">⭐ {Math.round(state.reputation)}</div>
+            <div className="text-xs">📅 يوم {state.day}</div>
+            <div className="mr-auto flex gap-1" dir="ltr">
+              {[[0, "⏸"], [1, "▶"], [3, "⏩"]].map(([s, icon]) => (
+                <Button key={s} variant={speed === s ? "primary" : "default"} className="px-2 py-1" onClick={() => setSpeed(s as number)} title={s === 0 ? "إيقاف" : `سرعة ×${s}`}>{icon}</Button>
+              ))}
+              <Button className="px-2 py-1" onClick={() => setOpen({ type: "settings" })} title="الإعدادات">⚙️</Button>
+            </div>
+          </header>
+
+          {/* side menu */}
+          <nav className={`pointer-events-auto absolute left-2 top-28 flex flex-col gap-2 sm:top-20 ${open ? "max-sm:hidden" : ""}`}>
+            {TABS.map(([k, icon, label]) => (
+              <button key={k} type="button" onClick={() => setOpen({ type: "company", tab: k })}
+                className="relative flex h-14 w-14 flex-col items-center justify-center rounded-2xl border border-white/10 bg-slate-950/70 text-white hover:bg-slate-800">
+                <span className="text-xl">{icon}</span>
+                <span className="text-[10px]">{label}</span>
+                {k === "missions" && claimable > 0 && <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-xs">{claimable}</span>}
+              </button>
+            ))}
+            <button type="button" onClick={() => (world.overview = !world.overview)} className="h-14 w-14 rounded-2xl border border-white/10 bg-slate-950/70 text-xl text-white" title="منظر جوي">🛰️</button>
+            <button type="button" onClick={() => { setOpen(null); if (world.driving) world.toggleCar(true); else world.summonCar(); }}
+              className="h-14 w-14 rounded-2xl border border-white/10 bg-slate-950/70 text-xl text-white" title="استدعاء السيارة / النزول">{driving ? "🚶" : "🚗"}</button>
+          </nav>
+
+          {!open && nextMission && (
+            <button type="button" onClick={() => setOpen({ type: "company", tab: "missions" })}
+              className="pointer-events-auto absolute right-2 top-28 max-w-[55%] rounded-2xl bg-slate-950/65 px-3 py-2 text-right text-xs text-white sm:top-20">
+              🎯 {nextMission.title}
+            </button>
+          )}
+
+          {!open && near && (
+            <div className="absolute inset-x-0 bottom-44 flex justify-center sm:bottom-10">
+              <Button variant="primary" className="pointer-events-auto shadow-2xl" onClick={() => (near.type === "lot" ? setOpen({ type: "lot", id: near.id }) : world.toggleCar())}>
+                {near.type === "lot" ? `E • ${lotById(near.id).name}` : "F • قيادة السيارة"}
+              </Button>
+            </div>
+          )}
+
+          {!open && (
+            <>
+              {touch && <div className="absolute bottom-4 left-4"><Joystick onMove={(x, y) => world.setJoystick(x, y)} /></div>}
+              <div className={`absolute bottom-3 right-3 flex flex-col items-end gap-2`}>
+                {driving && <Speedometer world={world} />}
+                <Minimap world={world} state={state} onClick={() => (world.overview = !world.overview)} />
+              </div>
+            </>
+          )}
+
+          {toast && (
+            <div key={toast.id} role="status" className={`absolute left-1/2 top-24 z-50 w-max max-w-[90%] -translate-x-1/2 rounded-2xl px-4 py-2 text-sm font-semibold text-white shadow-xl sm:top-20 ${toast.ok ? "bg-emerald-600/95" : "bg-rose-600/95"}`}>
+              {toast.text}
+            </div>
+          )}
+
+          {open?.type === "lot" && (
+            <LotPanel key={open.id} lotId={open.id} state={state} onClose={() => setOpen(null)} onToast={notify} onPreview={onPreview}
+              onTravel={() => { world.travelTo(open.id); setOpen(null); }} />
+          )}
+          {open?.type === "company" && (
+            <CompanyPanel tab={open.tab} state={state} onClose={() => setOpen(null)} onToast={notify}
+              onSelectLot={(id) => setOpen({ type: "lot", id })} onTab={(tab) => setOpen({ type: "company", tab })} />
+          )}
+          {open?.type === "settings" && (
+            <Panel title="الإعدادات والحفظ" onClose={() => { setOpen(null); setConfirmReset(false); }}>
+              <p className="text-sm text-slate-400">جودة الرسوميات</p>
+              <div className="grid grid-cols-2 gap-2">
+                {[[false, "عالية (ظلال)"], [true, "أداء"]].map(([v, n]) => (
+                  <Button key={String(n)} variant={low === v ? "primary" : "default"} onClick={() => { setLow(v as boolean); world.setQuality(v as boolean); }}>{n}</Button>
+                ))}
+              </div>
+              <p className="text-sm text-slate-400">وقت اليوم</p>
+              <div className="grid grid-cols-4 gap-2">
+                {([["auto", "دورة"], ["day", "نهار"], ["sunset", "غروب"], ["night", "ليل"]] as [TimeMode, string][]).map(([v, n]) => (
+                  <Button key={v} variant={time === v ? "primary" : "default"} onClick={() => { setTime(v); world.timeMode = v; }}>{n}</Button>
+                ))}
+              </div>
+              <p className="text-sm text-slate-400">الحفظ تلقائي على هذا الجهاز</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button onClick={() => notify({ ok: save(), message: "تم الحفظ" })}>💾 حفظ الآن</Button>
+                <Button onClick={exportSave}>⬇️ تصدير</Button>
+              </div>
+              <label className="block cursor-pointer rounded-xl bg-white/10 px-3 py-2 text-center text-sm font-semibold hover:bg-white/20">
+                ⬆️ استيراد ملف حفظ
+                <input type="file" accept="application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importSave(f); e.target.value = ""; }} />
+              </label>
+              <Button variant="danger" className="w-full" onClick={() => {
+                if (!confirmReset) return setConfirmReset(true);
+                reset();
+                setConfirmReset(false);
+                setOpen(null);
+              }}>{confirmReset ? "اضغط مرة أخرى للتأكيد" : "🗑️ بدء من جديد"}</Button>
+            </Panel>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
