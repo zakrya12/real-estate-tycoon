@@ -19,8 +19,9 @@ jobs:
           mkdir -p /tmp/game-source
           unzip -q REAL-ESTATE-TYCOON-ready-for-render.zip -d /tmp/game-source
           test -d /tmp/game-source/re_after
-          rsync -a /tmp/game-source/re_after/ ./
+          rsync -a --exclude='.github/workflows/android.yml' /tmp/game-source/re_after/ ./
           rm -f REAL-ESTATE-TYCOON-ready-for-render.zip
+          rm -f .github/workflows/android.yml
       - name: Commit extracted project
         run: |
           git config user.name "github-actions[bot]"
