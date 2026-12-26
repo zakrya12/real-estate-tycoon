@@ -139,7 +139,13 @@ export function setAnimatedMotion(target: THREE.Group, motion: "idle" | "walk" |
   const actions = activeActions.get(target);
   if (!actions?.size) return;
   const terms = motion === "work" ? /work|carry|chop|idle/ : motion === "idle" ? /idle|stand/ : motion === "run" ? /run|sprint/ : /walk|jog/;
-  const nextKey = [...actions.keys()].find((key) => terms.test(key)) ?? [...actions.keys()][0];
+  const nextKey = [...actions.keys()].find((key) => terms.test(key));
+  if (!nextKey) {
+    if (target.userData.assetMotion === "__idle__") return;
+    actions.forEach((action) => action.stop());
+    target.userData.assetMotion = "__idle__";
+    return;
+  }
   if (target.userData.assetMotion === nextKey) return;
   const next = actions.get(nextKey)!;
   const current = actions.get(String(target.userData.assetMotion));
