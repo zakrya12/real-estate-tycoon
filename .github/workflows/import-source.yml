@@ -14,18 +14,43 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Extract project files
+        shell: bash
         run: |
-          test -f REAL-ESTATE-TYCOON-ready-for-render.zip
-          mkdir -p /tmp/game-source
-          unzip -q REAL-ESTATE-TYCOON-ready-for-render.zip -d /tmp/game-source
-          test -d /tmp/game-source/re_after
-          rsync -a --exclude='.github/workflows/android.yml' /tmp/game-source/re_after/ ./
-          rm -f REAL-ESTATE-TYCOON-ready-for-render.zip
-          rm -f .github/workflows/android.yml
+          set -euo pipefail
+          ARCHIVE="REAL-ESTATE-TYCOON-ready-for-render.zip"
+          test -f "$ARCHIVE"
+          python - <<'PY'
+          import os, shutil, zipfile
+          archive = "REAL-ESTATE-TYCOON-ready-for-render.zip"
+          temp = "/tmp/real-estate-tycoon-import"
+          os.makedirs(temp, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(temp)
+          source = os.path.join(temp, "re_after")
+          if not os.path.isdir(source):
+              raise SystemExit("Archive does not contain re_after/")
+          for root, dirs, files in os.walk(source):
+              rel = os.path.relpath(root, source)
+              dirs[:] = [d for d in dirs if not (rel == ".github" and d == "workflows")]
+              if rel == ".github" and "workflows" in dirs:
+                  dirs.remove("workflows")
+              target_root = "." if rel == "." else os.path.join(".", rel)
+              os.makedirs(target_root, exist_ok=True)
+              for name in files:
+                  src = os.path.join(root, name)
+                  dst = os.path.join(target_root, name)
+                  os.makedirs(os.path.dirname(dst), exist_ok=True)
+                  shutil.copy2(src, dst)
+          os.remove(archive)
+          PY
       - name: Commit extracted project
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Import REAL ESTATE TYCOON project source"
-          git push
+          if git diff --cached --quiet; then
+            echo "No source changes to commit"
+          else
+            git commit -m "Import REAL ESTATE TYCOON project source"
+            git push
+          fi
