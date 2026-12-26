@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { cancelAssetUpgrade } from "./assets";
 
 /** Collects many primitives and merges them into one mesh per material (few draw calls). */
 export class Builder {
@@ -78,7 +79,7 @@ export class Builder {
 }
 
 export function disposeGroup(g: THREE.Object3D) {
-  g.userData.assetUpgradeCancelled = true;
+  cancelAssetUpgrade(g);
   g.traverse((o) => {
     if (o instanceof THREE.Mesh) o.geometry.dispose();
   });
