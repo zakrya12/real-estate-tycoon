@@ -247,7 +247,7 @@ export class World {
         ? constructionSite(lot.zone, lot.w, lot.d, ls.design, ls.progress)
         : finishedBuilding(lot.zone, lot.w, lot.d, ls.design);
       if (!building && lot.zone === "villa") {
-        void upgradeGroupWithGLB(group, "https://mint.gg/free-3d-models/download/modern-minimalist-villa.glb", {
+        void upgradeGroupWithGLB(group, "https://cdn.mint.gg/owned-artifacts/21c351d134735c05c0e1778128b6f0133307e65de63b76575ed2e11d749f05e5", {
           width: Math.min(fp.w - 2, 24),
           depth: Math.min(fp.d - 2, 20),
         });
@@ -273,7 +273,7 @@ export class World {
         const n = Math.max(2, Math.min(lot.zone === "villa" ? 4 : 8, Math.round(state.workers / 3)));
         for (let k = 0; k < n; k++) {
           const p = person({ shirt: k % 2 ? 0x3b5d7a : 0x55606b, pants: 0x34383e, outfit: "worker", skin: [0xc99070, 0x8d5a3b][k % 2] });
-          void upgradeGroupWithGLB(p.group, "https://mint.gg/free-3d-models/download/construction-worker-character.glb", { height: 1.88 });
+          void upgradeGroupWithGLB(p.group, "https://cdn.mint.gg/owned-artifacts/c84328c69e23540cc8821f44fba8da12a90570484d992736dbd5d259fdf574e6", { height: 1.88 });
           this.scene.add(p.group);
           workers.push({ person: p, cx: c.x, cz: c.z, rx: 0, rz: 0, t: (k / n) * Math.PI * 2, speed: 0.12 + (k % 3) * 0.03 });
           const a = workers[workers.length - 1];
