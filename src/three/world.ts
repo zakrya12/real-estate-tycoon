@@ -518,7 +518,8 @@ export class World {
         this.walkPhase += Math.hypot(p.x - px, p.z - pz) * (run ? 1.6 : 2.6);
         moving = run ? 1.2 : 0.85;
       }
-      this.player.animate(this.walkPhase, moving);\n      setAnimatedMotion(this.player.group, moving <= 0.05 ? "idle" : moving > 1 ? "run" : "walk");
+      this.player.animate(this.walkPhase, moving);
+      setAnimatedMotion(this.player.group, moving <= 0.05 ? "idle" : moving > 1 ? "run" : "walk");
       this.player.group.rotation.y = this.heading;
     }
   }
