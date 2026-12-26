@@ -3,7 +3,7 @@ name: Import game source archive
 on:
   push:
     paths:
-      - source.zip
+      - REAL-ESTATE-TYCOON-ready-for-render.zip
 
 permissions:
   contents: write
@@ -16,12 +16,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Extract project files
         run: |
-          test -f source.zip
+          test -f REAL-ESTATE-TYCOON-ready-for-render.zip
           mkdir -p /tmp/game-source
-          unzip -q source.zip -d /tmp/game-source
+          unzip -q REAL-ESTATE-TYCOON-ready-for-render.zip -d /tmp/game-source
           test -d /tmp/game-source/re_after
           rsync -a /tmp/game-source/re_after/ ./
-          rm -f source.zip
+          rm -f REAL-ESTATE-TYCOON-ready-for-render.zip
       - name: Commit extracted project
         run: |
           git config user.name "github-actions[bot]"
