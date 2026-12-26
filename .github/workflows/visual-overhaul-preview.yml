@@ -19,6 +19,15 @@ jobs:
           node-version: 22 # LTS build runtime
           cache: npm
       - run: npm ci
+      - name: Download licensed 3D assets into same-origin public folder
+        run: |
+          set -euo pipefail
+          mkdir -p public/3d-assets/models
+          curl -fL --retry 3 --connect-timeout 20 'https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb' -o public/3d-assets/models/human-rigged.glb
+          curl -fL --retry 3 --connect-timeout 20 'https://mint.gg/free-3d-models/download/glass-office-building.glb' -o public/3d-assets/models/glass-office.glb
+          curl -fL --retry 3 --connect-timeout 20 'https://mint.gg/free-3d-models/download/glass-skyscraper-tower.glb' -o public/3d-assets/models/glass-skyscraper.glb
+          curl -fL --retry 3 --connect-timeout 20 'https://mint.gg/free-3d-models/download/hotel-building.glb' -o public/3d-assets/models/hotel.glb
+          curl -fL --retry 3 --connect-timeout 20 'https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922' -o public/3d-assets/models/modern-car.glb
       - run: npm run build
       - run: npx vitest run
       - run: npx playwright install chromium --with-deps
