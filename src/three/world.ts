@@ -3,6 +3,7 @@ import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { BLOCKS, HALF, LOTS, PITCH, ZONE_LEVEL, blockCenter, type Design, type LotDef } from "../game/data";
 import { level, type GameState } from "../game/economy";
 import { disposeGroup } from "./builder";
+import { upgradeGroupWithGLB } from "./assets";
 import { buildingHeight, constructionSite, finishedBuilding, footprint } from "./buildings";
 import { person, type Person } from "./characters";
 import { aabb, buildCity, vacantLot, type AABB } from "./city";
@@ -245,6 +246,12 @@ export class World {
       group = building
         ? constructionSite(lot.zone, lot.w, lot.d, ls.design, ls.progress)
         : finishedBuilding(lot.zone, lot.w, lot.d, ls.design);
+      if (!building && lot.zone === "villa") {
+        void upgradeGroupWithGLB(group, "https://mint.gg/free-3d-models/download/modern-minimalist-villa.glb", {
+          width: Math.min(fp.w - 2, 24),
+          depth: Math.min(fp.d - 2, 20),
+        });
+      }
       const c = rot(0, fp.z);
       colliders.push(aabb(c.x, c.z, fp.w + 0.4, fp.d + 0.4));
       if (building) {
@@ -266,6 +273,7 @@ export class World {
         const n = Math.max(2, Math.min(lot.zone === "villa" ? 4 : 8, Math.round(state.workers / 3)));
         for (let k = 0; k < n; k++) {
           const p = person({ shirt: k % 2 ? 0x3b5d7a : 0x55606b, pants: 0x34383e, outfit: "worker", skin: [0xc99070, 0x8d5a3b][k % 2] });
+          void upgradeGroupWithGLB(p.group, "https://mint.gg/free-3d-models/download/construction-worker-character.glb", { height: 1.88 });
           this.scene.add(p.group);
           workers.push({ person: p, cx: c.x, cz: c.z, rx: 0, rz: 0, t: (k / n) * Math.PI * 2, speed: 0.12 + (k % 3) * 0.03 });
           const a = workers[workers.length - 1];
