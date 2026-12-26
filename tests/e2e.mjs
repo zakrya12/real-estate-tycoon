@@ -2,7 +2,7 @@
 import { chromium } from "playwright";
 import path from "node:path";
 
-const url = "file://" + path.resolve("dist/index.html");
+const url = process.env.BASE_URL || ("file://" + path.resolve("dist/index.html"));
 const shots = process.env.SHOTS || "/tmp/shots";
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
