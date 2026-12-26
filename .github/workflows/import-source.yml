@@ -2,8 +2,7 @@ name: Import game source archive
 
 on:
   push:
-    paths:
-      - REAL-ESTATE-TYCOON-ready-for-render.zip
+  workflow_dispatch:
 
 permissions:
   contents: write
