@@ -1,17 +1,20 @@
 {
-  "schemaVersion": 1,
-  "note": "Remote GLB assets are optional. The game keeps its procedural fallback if an asset cannot be fetched.",
+  "schemaVersion": 2,
+  "note": "All external GLB assets are optional and loaded with procedural fallbacks. Rigged humans are cloned with SkeletonUtils and share cached source files; only the player and a capped subset of NPCs are loaded at high detail for mobile performance.",
   "assets": [
     {
-      "id": "construction-worker",
-      "role": "construction-site worker NPC",
+      "id": "human-main-npc-worker",
+      "role": "player, pedestrian and construction worker base; workers receive safety vest and hardhat accessories attached to skeleton bones",
       "format": "glb",
-      "url": "https://cdn.mint.gg/owned-artifacts/c84328c69e23540cc8821f44fba8da12a90570484d992736dbd5d259fdf574e6",
+      "url": "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb",
+      "source": "https://grab3d.com/models/characters/man-in-t-shirt/",
       "license": "CC0-1.0",
-      "source": "https://mint.gg/free-3d-models/construction-worker-character",
-      "triangles": 18942,
-      "size": "2.2 MB",
-      "animation": "static pose; existing scene patrol movement remains, skeletal animation is not included in this source file"
+      "triangles": 371758,
+      "animations": [
+        "walk",
+        "run"
+      ],
+      "notes": "High-detail rigged GLB; separate rigged download is 13 MB. Asset will be tested for CORS and clip naming in preview."
     },
     {
       "id": "modern-villa",
@@ -21,8 +24,47 @@
       "license": "CC0-1.0",
       "source": "https://mint.gg/free-3d-models/modern-minimalist-villa",
       "triangles": 19148,
-      "size": "1.5 MB",
-      "animation": "static architectural model"
+      "notes": "Static architectural model."
+    },
+    {
+      "id": "glass-skyscraper",
+      "role": "city skyscrapers and player-owned tower buildings",
+      "format": "glb",
+      "url": "https://mint.gg/free-3d-models/download/glass-skyscraper-tower.glb",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models/glass-skyscraper-tower",
+      "triangles": 19172,
+      "notes": "Static PBR architectural model."
+    },
+    {
+      "id": "glass-office",
+      "role": "city office towers and headquarters",
+      "format": "glb",
+      "url": "https://mint.gg/free-3d-models/download/glass-office-building.glb",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models/glass-office-building",
+      "triangles": 18558,
+      "notes": "Static PBR architectural model."
+    },
+    {
+      "id": "hotel-building",
+      "role": "city hotels and player-owned hotel buildings",
+      "format": "glb",
+      "url": "https://mint.gg/free-3d-models/download/hotel-building.glb",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models/hotel-building",
+      "triangles": 19330,
+      "notes": "Static PBR architectural model."
+    },
+    {
+      "id": "realistic-modern-car",
+      "role": "player vehicle, parked cars and city traffic",
+      "format": "glb",
+      "url": "https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models/realistic-modern-car",
+      "triangles": 19326,
+      "notes": "Realistic sedan body; independent in-game wheel meshes remain animated and steering/vehicle physics stay in existing controller."
     }
   ]
 }
