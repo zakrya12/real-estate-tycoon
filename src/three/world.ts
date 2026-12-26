@@ -124,7 +124,7 @@ export class World {
     this.playerCar.group.position.set(HQ.x - 14, 0.04, HQ.z + 17);
     this.playerCar.group.rotation.y = Math.PI;
     this.scene.add(this.player.group, this.playerCar.group);
-    void upgradeGroupWithAnimatedGLB(this.player.group, "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb", { height: 1.78 }, "player");
+    void upgradeGroupWithAnimatedGLB(this.player.group, "/3d-assets/models/human-rigged.glb", { height: 1.78 }, "player");
     this.spawnTraffic(low ? 6 : 12);
     this.spawnPeds(low ? 10 : 26);
     this.bindInput();
@@ -182,7 +182,7 @@ export class World {
       );
       const i = (n * 7) % 4, j = (n * 5 + Math.floor(n / 4)) % 4;
       this.scene.add(p.group);
-      if (n < 8) void upgradeGroupWithAnimatedGLB(p.group, "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb", { height: 1.78 }, "pedestrian");
+      if (n < 8) void upgradeGroupWithAnimatedGLB(p.group, "/3d-assets/models/human-rigged.glb", { height: 1.78 }, "pedestrian");
       this.peds.push({ p, cx: blockCenter(i), cz: blockCenter(j), s: (n * 53) % 200, dir: n % 2 ? 1 : -1, speed: 1.2 + (n % 4) * 0.15 });
     }
   }
@@ -249,20 +249,20 @@ export class World {
         ? constructionSite(lot.zone, lot.w, lot.d, ls.design, ls.progress)
         : finishedBuilding(lot.zone, lot.w, lot.d, ls.design);
       if (!building && lot.zone === "villa") {
-        void upgradeGroupWithGLB(group, "https://cdn.mint.gg/owned-artifacts/21c351d134735c05c0e1778128b6f0133307e65de63b76575ed2e11d749f05e5", {
+        void upgradeGroupWithGLB(group, "/3d-assets/models/modern-villa.glb", {
           width: Math.min(fp.w - 2, 24),
           depth: Math.min(fp.d - 2, 20),
         });
       }
       if (!building && lot.zone === "tower") {
-        void upgradeGroupWithGLB(group, "https://mint.gg/free-3d-models/download/glass-skyscraper-tower.glb", {
+        void upgradeGroupWithGLB(group, "/3d-assets/models/glass-skyscraper.glb", {
           width: Math.min(fp.w - 2, 20),
           depth: Math.min(fp.d - 2, 23),
           height: buildingHeight(lot.zone, ls.design.floors),
         });
       }
       if (!building && lot.zone === "hotel") {
-        void upgradeGroupWithGLB(group, "https://mint.gg/free-3d-models/download/hotel-building.glb", {
+        void upgradeGroupWithGLB(group, "/3d-assets/models/hotel.glb", {
           width: Math.min(fp.w - 2, 34),
           depth: Math.min(fp.d - 2, 18),
           height: buildingHeight(lot.zone, ls.design.floors),
@@ -289,7 +289,7 @@ export class World {
         const n = Math.max(1, Math.min(lot.zone === "villa" ? 2 : 2, Math.round(state.workers / 3)));
         for (let k = 0; k < n; k++) {
           const p = person({ shirt: k % 2 ? 0x3b5d7a : 0x55606b, pants: 0x34383e, outfit: "worker", skin: [0xc99070, 0x8d5a3b][k % 2] });
-          void upgradeGroupWithAnimatedGLB(p.group, "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb", { height: 1.78 }, "worker");
+          void upgradeGroupWithAnimatedGLB(p.group, "/3d-assets/models/human-rigged.glb", { height: 1.78 }, "worker");
           this.scene.add(p.group);
           workers.push({ person: p, cx: c.x, cz: c.z, rx: 0, rz: 0, t: (k / n) * Math.PI * 2, speed: 0.12 + (k % 3) * 0.03 });
           const a = workers[workers.length - 1];
