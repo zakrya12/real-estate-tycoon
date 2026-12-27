@@ -44,7 +44,8 @@ const YARD = { x: blockCenter(1), z: blockCenter(2) };
 export class World {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(58, 1, 0.3, 5000);
+  private camera = new THREE.PerspectiveCamera(58, 1, 0.3, 7000);
+  private cameraTarget = new THREE.Vector3();
   private sun = new THREE.DirectionalLight(0xffffff, 2.5);
   private hemi = new THREE.HemisphereLight(0xd9e2e8, 0x786b5c, 0.72);
   private sky = new Sky();
@@ -104,7 +105,7 @@ export class World {
     u.mieCoefficient.value = 0.004;
     u.mieDirectionalG.value = 0.85;
     this.scene.add(this.sky);
-    this.scene.fog = new THREE.Fog(0xb7c5d2, 900, 4200);
+    this.scene.fog = new THREE.Fog(0xb7c5d2, 1400, 7000);
 
     // reflections come from the real sky plus a simple ground plane
     const envSky = new Sky();
@@ -183,7 +184,7 @@ export class World {
   }
 
   setQuality(low: boolean) {
-    this.renderer.setPixelRatio(low ? Math.min(1.65, window.devicePixelRatio) : Math.min(2.25, window.devicePixelRatio));
+    this.renderer.setPixelRatio(low ? Math.min(1.35, window.devicePixelRatio) : Math.min(1.9, window.devicePixelRatio));
     // Keep contact shadows on mobile too; a lower-resolution shadow map is cheaper than a flat, floating-looking city.
     this.renderer.shadowMap.enabled = true;
     this.sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048);
@@ -560,7 +561,7 @@ export class World {
     };
     if (!this.interior) this.city.colliders.forEach(test);
     this.visuals.forEach((v, id) => { if (id !== this.interior?.lotId) v.colliders.forEach(test); });
-    const lim = HALF + 18;
+    // Give the player a little breathing room at the city perimeter instead of an abrupt invisible wall.\n    const lim = HALF + 30;
     pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim);
     pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     return hit;
