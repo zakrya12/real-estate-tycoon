@@ -28,7 +28,8 @@ function source(url: string): Promise<LoadedGLTF> {
             material.roughness = Math.max(material.roughness, 0.38);
             const hsl = { h: 0, s: 0, l: 0 };
             material.color.getHSL(hsl);
-            material.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.18), THREE.MathUtils.clamp(hsl.l * 0.92, 0, 1));
+            // Natural color grading: avoid the artificial saturation boost that made imported assets look toy-like.
+            material.color.setHSL(hsl.h, Math.min(1, hsl.s * 0.84), THREE.MathUtils.clamp(hsl.l * 0.96, 0, 1));
             material.needsUpdate = true;
           }
         }
@@ -130,10 +131,21 @@ export async function upgradeGroupWithRocketbox(
       node.castShadow = true;
       node.receiveShadow = true;
       node.frustumCulled = true;
-      if (node.material instanceof THREE.MeshStandardMaterial) {
-        node.material.envMapIntensity = Math.max(node.material.envMapIntensity, 0.65);
-        node.material.roughness = THREE.MathUtils.clamp(node.material.roughness, 0.42, 0.92);
-      }
+      const sourceMaterials = Array.isArray(node.material) ? node.material : [node.material];
+      const realisticMaterials = sourceMaterials.map((sourceMaterial) => {
+        const material = sourceMaterial.clone();
+        if (material instanceof THREE.MeshStandardMaterial) {
+          const hsl = { h: 0, s: 0, l: 0 };
+          material.color.getHSL(hsl);
+          material.color.setHSL(hsl.h, hsl.s * 0.78, THREE.MathUtils.clamp(hsl.l * 0.97, 0, 1));
+          material.envMapIntensity = Math.min(Math.max(material.envMapIntensity, 0.28), 0.62);
+          material.roughness = THREE.MathUtils.clamp(material.roughness, 0.68, 0.96);
+          material.metalness = Math.min(material.metalness, 0.12);
+          material.needsUpdate = true;
+        }
+        return material;
+      });
+      node.material = Array.isArray(node.material) ? realisticMaterials : realisticMaterials[0];
     });
     target.add(model);
     for (const child of target.children) if (child !== model) child.visible = false;
