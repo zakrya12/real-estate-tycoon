@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LOTS } from "../src/game/data";
 import {
-  BRANCHES, MISSIONS, buildCost, buyEquipment, buyLand, claimMission, defaultDesign, hire, hireDepartment, listForSale, netWorth, newGame, openBranch,
+  BRANCHES, MISSIONS, buildCost, buyAuctionLand, buyEquipment, buyLand, claimMission, defaultDesign, hire, hireDepartment, listForSale, netWorth, newGame, openBranch,
   parseSave, propertyValue, rentOut, startBuild, takeLoan, tick, type GameState, type Result,
 } from "../src/game/economy";
 
@@ -117,6 +117,23 @@ describe("economy", () => {
     expect(openBranch(next, "dubai").ok).toBe(false);
     expect(parseSave(JSON.stringify(s))?.branches).toContain("dubai");
     expect(branch.dailyIncome).toBeGreaterThan(branch.dailyCost);
+  });
+
+  it("land auction offers a discount and transfers the selected lot", () => {
+    const s = newGame();
+    const lotId = s.auction!.lotId;
+    const before = s.cash;
+    const next = ok(buyAuctionLand(s));
+    expect(next.lots[lotId].status).toBe("owned");
+    expect(next.cash).toBeGreaterThan(before - 700_000);
+    expect(next.auction).toBeNull();
+  });
+
+  it("market events are generated and persisted", () => {
+    let s = newGame();
+    for (let i = 0; i < 18; i++) s = tick(s, () => 0.5);
+    expect(s.marketEvent).not.toBeNull();
+    expect(parseSave(JSON.stringify(s))?.marketEvent).toEqual(s.marketEvent);
   });
 
   it("save round-trips and rejects garbage", () => {
