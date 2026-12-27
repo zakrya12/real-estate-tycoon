@@ -11,12 +11,12 @@ import { Bar, Button, Panel, Row } from "./common";
 export type CompanyTab = "projects" | "company" | "bank" | "equipment" | "missions" | "empire" | "auction";
 export const TABS: [CompanyTab, string, string][] = [
   ["projects", "🏘️", "العقارات"],
-  ["company", "🏢", "الشركة"],
-  ["bank", "🏦", "البنوك"],
-  ["equipment", "🚜", "المعدات"],
-  ["missions", "🎯", "المهام"],
-  ["empire", "🌍", "التوسع"],
-  ["auction", "🔨", "المزاد"],
+  ["equipment", "🏗️", "البناء والمعدات"],
+  ["bank", "🏦", "البنوك والتمويل"],
+  ["company", "🏢", "إدارة الشركة"],
+  ["auction", "🔨", "المزادات"],
+  ["missions", "🎯", "المهام والإنجازات"],
+  ["empire", "🌍", "التوسع العالمي"],
 ];
 
 const STATUS = { owned: "أرض فارغة", building: "قيد البناء", ready: "جاهز", listed: "معروض للبيع", rented: "مؤجّر", sold: "مُباع" };
@@ -39,7 +39,7 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
 
   return (
     <Panel title={TABS.find((t) => t[0] === tab)![2]} onClose={onClose}>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {TABS.map(([k, icon, name]) => (
           <Button key={k} variant={tab === k ? "primary" : "default"} onClick={() => onTab(k)} className="px-1 text-xs">{icon} {name}</Button>
         ))}
@@ -90,14 +90,6 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
               <polyline fill="none" stroke="#fbbf24" strokeWidth="1" vectorEffect="non-scaling-stroke"
                 points={[...state.marketHistory, state.market].map((m, i, a) => `${(i / Math.max(1, a.length - 1)) * 100},${30 - ((m - 0.78) / 0.54) * 30}`).join(" ")} />
             </svg>
-          </div>
-          <div className="space-y-2 rounded-2xl bg-white/5 p-3">
-            <Row label="القرض البنكي" value={`${money(state.loan)} / ${money(loanLimit(state))}`} tone={state.loan ? "bad" : undefined} />
-            <p className="text-xs text-slate-400">فائدة 0.06% يومياً</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => run(takeLoan(state, 1_000_000))}>اقترض مليون</Button>
-              <Button disabled={!state.loan} onClick={() => run(repayLoan(state, 1_000_000))}>سدّد مليون</Button>
-            </div>
           </div>
           <div className="space-y-2 rounded-2xl bg-white/5 p-3">
             <Row label="👷 العمال" value={`${state.workers} / ${MAX_WORKERS}`} />
