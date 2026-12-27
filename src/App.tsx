@@ -18,6 +18,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [started, setStarted] = useState(false);
   const [open, setOpen] = useState<Open>(null);
+  const [menuExpanded, setMenuExpanded] = useState(false);
   const [near, setNear] = useState<Near>(null);
   const [toast, setToast] = useState<{ text: string; ok: boolean; id: number } | null>(null);
   const [speed, setSpeed] = useState(1);
@@ -202,19 +203,29 @@ export default function App() {
             </div>
           )}
 
-          {/* side menu */}
-          <nav className={`pointer-events-auto absolute left-2 top-28 flex flex-col gap-2 sm:top-20 ${open ? "max-sm:hidden" : ""}`}>
+          {/* قائمة الإدارة الجانبية */}
+          <nav aria-label="القائمة الرئيسية" className={`pointer-events-auto absolute right-2 top-24 z-20 flex max-h-[calc(100%-8rem)] flex-col gap-1.5 overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/85 p-2 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 ${menuExpanded ? "w-48" : "w-[60px]"} ${open ? "max-sm:hidden" : ""}`}>
+            <button type="button" onClick={() => setMenuExpanded(v => !v)} aria-label={menuExpanded ? "طي القائمة" : "توسيع القائمة"}
+              className="mb-1 flex h-10 items-center justify-center gap-2 rounded-xl border border-amber-300/20 bg-amber-300/10 text-amber-200 hover:bg-amber-300/20">
+              <span className="text-lg">{menuExpanded ? "✕" : "☰"}</span>
+              {menuExpanded && <span className="text-xs font-bold">قائمة الإمبراطورية</span>}
+            </button>
             {TABS.map(([k, icon, label]) => (
               <button key={k} type="button" onClick={() => setOpen({ type: "company", tab: k })}
-                className="relative flex h-14 w-14 flex-col items-center justify-center rounded-2xl border border-white/10 bg-slate-950/70 text-white hover:bg-slate-800">
-                <span className="text-xl">{icon}</span>
-                <span className="text-[10px]">{label}</span>
-                {k === "missions" && claimable > 0 && <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-xs">{claimable}</span>}
+                className={`relative flex min-h-12 items-center gap-3 rounded-xl border px-2 text-right transition-colors ${menuExpanded ? "justify-start" : "justify-center"} ${open?.type === "company" && open.tab === k ? "border-amber-300/40 bg-amber-300/15 text-amber-100" : "border-transparent bg-white/[0.04] hover:bg-white/10"}`}>
+                <span className="w-8 shrink-0 text-center text-xl">{icon}</span>
+                {menuExpanded && <span className="text-xs font-semibold">{label}</span>}
+                {k === "missions" && claimable > 0 && <span className="absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px]">{claimable}</span>}
               </button>
             ))}
-            <button type="button" onClick={() => (world.overview = !world.overview)} className="h-14 w-14 rounded-2xl border border-white/10 bg-slate-950/70 text-xl text-white" title="منظر جوي">🛰️</button>
+            <div className="my-1 border-t border-white/10" />
+            <button type="button" onClick={() => (world.overview = !world.overview)} className={`flex min-h-12 items-center gap-3 rounded-xl bg-white/[0.04] px-2 hover:bg-white/10 ${menuExpanded ? "justify-start" : "justify-center"}`} title="منظر جوي">
+              <span className="w-8 text-center text-xl">🛰️</span>{menuExpanded && <span className="text-xs font-semibold">المنظر الجوي</span>}
+            </button>
             <button type="button" onClick={() => { setOpen(null); if (world.driving) world.toggleCar(true); else world.summonCar(); }}
-              className="h-14 w-14 rounded-2xl border border-white/10 bg-slate-950/70 text-xl text-white" title="استدعاء السيارة / النزول">{driving ? "🚶" : "🚗"}</button>
+              className={`flex min-h-12 items-center gap-3 rounded-xl bg-white/[0.04] px-2 hover:bg-white/10 ${menuExpanded ? "justify-start" : "justify-center"}`} title="استدعاء السيارة / النزول">
+              <span className="w-8 text-center text-xl">{driving ? "🚶" : "🚗"}</span>{menuExpanded && <span className="text-xs font-semibold">{driving ? "النزول من السيارة" : "استدعاء السيارة"}</span>}
+            </button>
           </nav>
 
           {!open && world.isInside && (
@@ -223,7 +234,7 @@ export default function App() {
 
           {!open && nextMission && (
             <button type="button" onClick={() => setOpen({ type: "company", tab: "missions" })}
-              className="pointer-events-auto absolute right-2 top-28 max-w-[55%] rounded-2xl bg-slate-950/65 px-3 py-2 text-right text-xs text-white sm:top-20">
+              className="pointer-events-auto absolute left-2 top-28 max-w-[48%] rounded-2xl border border-white/10 bg-slate-950/75 px-3 py-2 text-right text-xs text-white shadow-lg backdrop-blur sm:top-20">
               🎯 {nextMission.title}
             </button>
           )}
