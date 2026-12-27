@@ -7,6 +7,7 @@ import CompanyPanel, { TABS, type CompanyTab } from "./ui/CompanyPanel";
 import LotPanel from "./ui/LotPanel";
 import { Bar, Button, Panel } from "./ui/common";
 import { Joystick, Minimap, Speedometer } from "./ui/Controls";
+import { playError, playSuccess, setSoundEnabled } from "./three/audio";
 
 type Open = { type: "lot"; id: string } | { type: "company"; tab: CompanyTab } | { type: "settings" } | null;
 
@@ -23,13 +24,17 @@ export default function App() {
   const [low, setLow] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const [time, setTime] = useState<TimeMode>("day");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [sound, setSound] = useState(true);
   const [name, setName] = useState(() => getState().company);
   const [driving, setDriving] = useState(false);
   const touch = useRef(window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window).current;
   const speedRef = useRef(0);
   speedRef.current = started ? speed : 0;
 
-  const notify = useCallback((r: Result | { ok: boolean; message: string }) => setToast({ text: r.message, ok: r.ok, id: Date.now() }), []);
+  const notify = useCallback((r: Result | { ok: boolean; message: string }) => {
+    if (r.ok) playSuccess(); else playError();
+    setToast({ text: r.message, ok: r.ok, id: Date.now() });
+  }, []);
 
   // create the 3D world once
   useEffect(() => {
@@ -254,6 +259,8 @@ export default function App() {
                   <Button key={String(n)} variant={low === v ? "primary" : "default"} onClick={() => { setLow(v as boolean); world.setQuality(v as boolean); }}>{n}</Button>
                 ))}
               </div>
+              <p className="text-sm text-slate-400">الصوت والمؤثرات</p>
+              <Button className="w-full" variant={sound ? "primary" : "default"} onClick={() => { const next = !sound; setSound(next); setSoundEnabled(next); }}>{sound ? "🔊 المؤثرات الصوتية مفعلة" : "🔇 المؤثرات الصوتية متوقفة"}</Button>
               <p className="text-sm text-slate-400">وقت اليوم</p>
               <div className="grid grid-cols-4 gap-2">
                 {([["auto", "دورة"], ["day", "نهار"], ["sunset", "غروب"], ["night", "ليل"]] as [TimeMode, string][]).map(([v, n]) => (
