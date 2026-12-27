@@ -94,6 +94,10 @@ check(!(await page.evaluate(() => window.__ret.isInside)), "player exits buildin
 // save survives reload
 await page.getByTitle("إيقاف").click();
 await page.getByTitle("الإعدادات").click();
+await page.getByRole("button", { name: /أمطار/ }).click();
+check(await page.evaluate(() => window.__ret.debugInfo().weather === "rain"), "dynamic rain weather toggles on");
+await page.getByRole("button", { name: /صحو/ }).click();
+check(await page.evaluate(() => window.__ret.debugInfo().weather === "clear"), "clear weather toggles off");
 await page.getByRole("button", { name: /حفظ الآن/ }).click();
 await page.reload();
 await page.getByRole("button", { name: /متابعة/ }).click();
