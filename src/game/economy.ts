@@ -487,7 +487,7 @@ export function tick(state: GameState, rng: () => number = Math.random): GameSta
   for (const id of Object.keys(DEPARTMENTS) as DepartmentId[]) expenses += (s.departments?.[id] ?? 0) * DEPARTMENTS[id].wage;
   for (const id of s.branches ?? []) { const b = BRANCHES[id]; if (b) { income += b.dailyIncome; expenses += b.dailyCost; } }
   for (const k of Object.keys(EQUIPMENT) as EquipmentId[]) expenses += s.equipment[k] * EQUIPMENT[k].upkeep;
-  expenses += Math.round(s.loan * Math.max(0.0003, 0.0006 - (s.departments?.finance ?? 0) * 0.000055));
+  if (!s.bankLoan) expenses += Math.round(s.loan * Math.max(0.0003, 0.0006 - (s.departments?.finance ?? 0) * 0.000055));
 
   const speed = buildSpeed(s);
   for (const lot of LOTS) {
