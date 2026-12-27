@@ -11,6 +11,53 @@ const cache = new Map<string, Promise<LoadedGLTF>>();
 const mixers = new Set<THREE.AnimationMixer>();
 const activeActions = new WeakMap<THREE.Group, Map<string, THREE.AnimationAction>>();
 
+const naturalTextures = new WeakMap<THREE.Texture, THREE.Texture>();
+
+function naturalizeTexture(texture: THREE.Texture, saturation = 0.82) {
+  const cached = naturalTextures.get(texture);
+  if (cached) return cached;
+  try {
+    const image = texture.image as { width?: number; height?: number } & CanvasImageSource;
+    const width = image.width ?? 0;
+    const height = image.height ?? 0;
+    if (!width || !height) return texture;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return texture;
+    context.drawImage(image, 0, 0, width, height);
+    const pixels = context.getImageData(0, 0, width, height);
+    const data = pixels.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const luminance = data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722;
+      data[i] = luminance + (data[i] - luminance) * saturation;
+      data[i + 1] = luminance + (data[i + 1] - luminance) * saturation;
+      data[i + 2] = luminance + (data[i + 2] - luminance) * saturation;
+    }
+    context.putImageData(pixels, 0, 0);
+    const graded = new THREE.CanvasTexture(canvas);
+    graded.colorSpace = texture.colorSpace;
+    graded.wrapS = texture.wrapS;
+    graded.wrapT = texture.wrapT;
+    graded.repeat.copy(texture.repeat);
+    graded.offset.copy(texture.offset);
+    graded.center.copy(texture.center);
+    graded.rotation = texture.rotation;
+    graded.flipY = texture.flipY;
+    graded.magFilter = texture.magFilter;
+    graded.minFilter = texture.minFilter;
+    graded.anisotropy = texture.anisotropy;
+    graded.generateMipmaps = texture.generateMipmaps;
+    graded.needsUpdate = true;
+    naturalTextures.set(texture, graded);
+    return graded;
+  } catch {
+    // Keep the original texture on devices that cannot read its image pixels.
+    return texture;
+  }
+}
+
 function source(url: string): Promise<LoadedGLTF> {
   let pending = cache.get(url);
   if (!pending) {
@@ -135,6 +182,7 @@ export async function upgradeGroupWithRocketbox(
       const realisticMaterials = sourceMaterials.map((sourceMaterial) => {
         const material = sourceMaterial.clone();
         if (material instanceof THREE.MeshStandardMaterial) {
+          if (material.map) material.map = naturalizeTexture(material.map, 0.82);
           const hsl = { h: 0, s: 0, l: 0 };
           material.color.getHSL(hsl);
           material.color.setHSL(hsl.h, hsl.s * 0.78, THREE.MathUtils.clamp(hsl.l * 0.97, 0, 1));
