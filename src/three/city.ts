@@ -23,7 +23,7 @@ function seeded(seed: number) {
 
 const design = (r: () => number, floors: number): Design => ({
   style: (["modern", "modern", "classic", "mediterranean"] as const)[Math.floor(r() * 4)],
-  color: [0xf2efe8, 0xd9c4a0, 0xb98d66, 0x9aa7b2, 0xe8d8c8, 0x6f7f8f][Math.floor(r() * 6)],
+  color: [0xf0ece3, 0xd8c9b4, 0xbba58b, 0xaaa9a3, 0xe4d8c8, 0x7e817e][Math.floor(r() * 6)],
   floors,
   quality: "standard",
   features: [],
@@ -37,8 +37,8 @@ export function buildCity() {
   const far = new Builder();
   const r = seeded(1234);
   const span = HALF * 2;
-  const white = mat.color(0xe9e9e4, 0.7);
-  const yellow = mat.color(0xe2b23a, 0.7);
+  const white = mat.color(0xdeddd7, 0.82);
+  const yellow = mat.color(0xb79b62, 0.86);
 
   // terrain
   flat.box(mat.soil(), 1400, 0.2, 1400, 0, -0.26, 0);
