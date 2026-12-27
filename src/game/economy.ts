@@ -46,6 +46,8 @@ export interface GameState {
   stats: Stats;
   log: { day: number; text: string; kind: "good" | "bad" | "info" }[];
   dailyNet: number;
+  departments: { engineering: number; sales: number; finance: number; operations: number; legal: number };
+  branches: string[];
 }
 
 export interface Result {
@@ -73,6 +75,8 @@ export function newGame(company = "شركتي العقارية"): GameState {
     stats: { landBought: 0, started: 0, completed: { villa: 0, tower: 0, hotel: 0 }, sold: 0, rented: 0, rentIncome: 0, profit: 0 },
     log: [{ day: 1, text: "مرحباً بك! ابدأ بشراء أرض سكنية.", kind: "info" }],
     dailyNet: 0,
+    departments: { engineering: 1, sales: 1, finance: 0, operations: 1, legal: 0 },
+    branches: ["riyadh"],
   };
 }
 
@@ -107,7 +111,7 @@ export function buildSpeed(s: GameState) {
   const workerFactor = Math.min(2, Math.max(0.25, s.workers / (active * 8)));
   const equip = (Object.keys(EQUIPMENT) as EquipmentId[]).reduce(
     (a, k) => a + EQUIPMENT[k].speed * Math.min(1, s.equipment[k] / active), 0);
-  return workerFactor * (1 + equip);
+  return workerFactor * (1 + equip + (s.departments?.engineering ?? 0) * 0.045);
 }
 
 /** Market value of the land plus finished building */
@@ -288,6 +292,45 @@ export const repayLoan = (state: GameState, amount: number) =>
     return `سددت ${money(a)}`;
   });
 
+// ---------------- Company departments and international branches ----------------
+export type DepartmentId = keyof GameState["departments"];
+export const DEPARTMENTS: Record<DepartmentId, { name: string; icon: string; desc: string; cost: number; wage: number; max: number }> = {
+  engineering: { name: "الهندسة والتصميم", icon: "📐", desc: "تسرّع إنجاز المشاريع وتزيد جودة التطوير.", cost: 260_000, wage: 1_650, max: 5 },
+  sales: { name: "المبيعات والتسويق", icon: "🤝", desc: "ترفع فرص البيع والإشغال وتحسن التفاوض.", cost: 220_000, wage: 1_450, max: 5 },
+  finance: { name: "الإدارة المالية", icon: "📊", desc: "تقلل تكلفة فوائد القروض.", cost: 300_000, wage: 1_800, max: 5 },
+  operations: { name: "التشغيل والصيانة", icon: "⚙️", desc: "تخفض مصروفات تشغيل العقارات والمعدات.", cost: 240_000, wage: 1_500, max: 5 },
+  legal: { name: "الشؤون القانونية", icon: "⚖️", desc: "تحسن قيمة الصفقات وسمعة الشركة.", cost: 280_000, wage: 1_600, max: 5 },
+};
+export const BRANCHES: Record<string, { name: string; city: string; country: string; cost: number; dailyIncome: number; dailyCost: number; requiredLevel: number }> = {
+  dubai: { name: "فرع دبي", city: "دبي", country: "الإمارات", cost: 12_000_000, dailyIncome: 34_000, dailyCost: 9_000, requiredLevel: 4 },
+  london: { name: "فرع لندن", city: "لندن", country: "المملكة المتحدة", cost: 26_000_000, dailyIncome: 68_000, dailyCost: 21_000, requiredLevel: 6 },
+  newyork: { name: "فرع نيويورك", city: "نيويورك", country: "الولايات المتحدة", cost: 38_000_000, dailyIncome: 92_000, dailyCost: 31_000, requiredLevel: 7 },
+};
+export const hireDepartment = (state: GameState, id: DepartmentId) =>
+  act(state, (s) => {
+    const role = DEPARTMENTS[id];
+    if ((s.departments?.[id] ?? 0) >= role.max) return { error: "وصل القسم إلى الحد الأقصى" };
+    const cost = role.cost * ((s.departments?.[id] ?? 0) + 1);
+    if (s.cash < cost) return { error: "السيولة غير كافية لتوظيف القسم" };
+    s.cash -= cost;
+    s.departments[id] = (s.departments[id] ?? 0) + 1;
+    s.xp += 25;
+    return `تم توسيع قسم ${role.name} إلى المستوى ${s.departments[id]}`;
+  });
+export const openBranch = (state: GameState, id: string) =>
+  act(state, (s) => {
+    const branch = BRANCHES[id];
+    if (!branch) return { error: "الفرع غير متاح" };
+    if (s.branches?.includes(id)) return { error: "هذا الفرع مفتوح بالفعل" };
+    if (level(s.xp) < branch.requiredLevel) return { error: `تحتاج مستوى الشركة ${branch.requiredLevel}` };
+    if (s.cash < branch.cost) return { error: "السيولة غير كافية لافتتاح الفرع" };
+    s.cash -= branch.cost;
+    s.branches = [...(s.branches ?? ["riyadh"]), id];
+    s.xp += 180;
+    s.reputation = Math.min(100, s.reputation + 3);
+    return `تم افتتاح ${branch.name} بنجاح`;
+  });
+
 // ---------------- Missions ----------------
 export interface Mission {
   id: string;
@@ -332,8 +375,10 @@ export function tick(state: GameState, rng: () => number = Math.random): GameSta
 
   let income = 0;
   let expenses = s.workers * WORKER_WAGE;
+  for (const id of Object.keys(DEPARTMENTS) as DepartmentId[]) expenses += (s.departments?.[id] ?? 0) * DEPARTMENTS[id].wage;
+  for (const id of s.branches ?? []) { const b = BRANCHES[id]; if (b) { income += b.dailyIncome; expenses += b.dailyCost; } }
   for (const k of Object.keys(EQUIPMENT) as EquipmentId[]) expenses += s.equipment[k] * EQUIPMENT[k].upkeep;
-  expenses += Math.round(s.loan * 0.0006);
+  expenses += Math.round(s.loan * Math.max(0.0003, 0.0006 - (s.departments?.finance ?? 0) * 0.000055));
 
   const speed = buildSpeed(s);
   for (const lot of LOTS) {
@@ -351,9 +396,9 @@ export function tick(state: GameState, rng: () => number = Math.random): GameSta
     } else if (ls.status === "listed") {
       ls.daysListed = (ls.daysListed ?? 0) + 1;
       const ask = ls.askFactor ?? 1;
-      const chance = Math.max(0.01, (0.16 - (ask - 1) * 0.7) * (1 + 0.3 * s.upgrades.marketing) * (0.6 + s.reputation / 125));
+      const chance = Math.max(0.01, (0.16 - (ask - 1) * 0.7) * (1 + 0.3 * s.upgrades.marketing + (s.departments?.sales ?? 0) * 0.08) * (0.6 + s.reputation / 125));
       if (ls.daysListed >= 2 && (rng() < chance || (ls.daysListed > 45 && ask <= 1))) {
-        const price = Math.round(propertyValue(s, lot.id) * ask);
+        const price = Math.round(propertyValue(s, lot.id) * ask * (1 + (s.departments?.legal ?? 0) * 0.012));
         const profit = price + ls.earned - ls.invested;
         s.cash += price;
         s.stats.sold++;
@@ -365,11 +410,11 @@ export function tick(state: GameState, rng: () => number = Math.random): GameSta
       }
     } else if (ls.status === "rented") {
       const factor = ls.rentFactor ?? 1;
-      const target = Math.min(1, Math.max(0.1, 0.9 - (factor - 1) * 1.6 + (s.reputation - 50) / 250 + s.upgrades.marketing * 0.03));
+      const target = Math.min(1, Math.max(0.1, 0.9 - (factor - 1) * 1.6 + (s.reputation - 50) / 250 + s.upgrades.marketing * 0.03 + (s.departments?.sales ?? 0) * 0.018));
       const occ = ls.occupancy ?? 0;
       ls.occupancy = Math.min(1, Math.max(0, occ + (target - occ) * (0.08 + 0.02 * s.upgrades.marketing) + (rng() - 0.5) * 0.02));
       const rent = dailyRent(s, lot.id);
-      const upkeep = Math.round(propertyValue(s, lot.id) * 0.00025);
+      const upkeep = Math.round(propertyValue(s, lot.id) * 0.00025 * Math.max(0.65, 1 - (s.departments?.operations ?? 0) * 0.07));
       income += rent;
       expenses += upkeep;
       ls.earned += rent - upkeep;
@@ -400,6 +445,8 @@ export function parseSave(raw: string): GameState | null {
     const lots = Object.fromEntries(Object.entries(d.lots as Record<string, LotState>).filter(([id]) => LOTS.some((l) => l.id === id)));
     return {
       ...base, ...d, lots,
+      departments: { ...base.departments, ...d.departments },
+      branches: Array.isArray(d.branches) ? [...new Set(["riyadh", ...d.branches.filter((id: string) => id in BRANCHES)])] : base.branches,
       equipment: { ...base.equipment, ...d.equipment },
       upgrades: { ...base.upgrades, ...d.upgrades },
       stats: { ...base.stats, ...d.stats, completed: { ...base.stats.completed, ...d.stats?.completed } },
