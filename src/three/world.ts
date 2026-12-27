@@ -51,6 +51,7 @@ export class World {
   private pmrem: THREE.PMREMGenerator;
   private envTarget: THREE.WebGLRenderTarget | null = null;
   private city = buildCity();
+  private rain: THREE.LineSegments | null = null;
   private player = person({ shirt: 0x1f3a5f, pants: 0x20242c, outfit: "suit" });
   private playerCar = car(0x0f4c5c, "sport");
   private visuals = new Map<string, LotVisual>();
@@ -83,6 +84,7 @@ export class World {
   driving = false;
   overview = false;
   timeMode: TimeMode = "day";
+  weatherMode: "clear" | "rain" = "clear";
 
   constructor(private container: HTMLElement, private events: WorldEvents, low: boolean) {
     this.renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: "high-performance" });
@@ -120,6 +122,18 @@ export class World {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.05;
     this.scene.add(this.sun, this.sun.target, this.hemi, this.city.root);
+    const rainPositions = new Float32Array(900 * 6);
+    for (let i = 0; i < 900; i++) {
+      const x = (Math.random() - 0.5) * 100, z = (Math.random() - 0.5) * 100, y = Math.random() * 55;
+      const k = i * 6;
+      rainPositions.set([x, y, z, x - 0.08, y - 1.1, z - 0.08], k);
+    }
+    const rainGeometry = new THREE.BufferGeometry();
+    rainGeometry.setAttribute("position", new THREE.BufferAttribute(rainPositions, 3));
+    const rainMaterial = new THREE.LineBasicMaterial({ color: 0xb9d8ee, transparent: true, opacity: 0.42 });
+    this.rain = new THREE.LineSegments(rainGeometry, rainMaterial);
+    this.rain.visible = false;
+    this.scene.add(this.rain);
 
     this.player.group.position.set(HQ.x - 7, 0, HQ.z + 24);
     this.heading = Math.PI - 0.45;
@@ -136,6 +150,33 @@ export class World {
     this.resize();
     this.updateTime();
     this.loop();
+  }
+
+  setWeather(mode: "clear" | "rain") {
+    this.weatherMode = mode;
+    if (this.rain) this.rain.visible = mode === "rain";
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = mode === "rain" ? 120 : 380;
+    fog.far = mode === "rain" ? 520 : 1700;
+  }
+
+  private updateWeather(dt: number) {
+    if (!this.rain || this.weatherMode !== "rain") return;
+    const center = this.driving ? this.playerCar.group.position : this.player.group.position;
+    this.rain.position.set(center.x, 0, center.z);
+    const positions = this.rain.geometry.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < positions.count; i += 2) {
+      const y = positions.getY(i) - 34 * dt;
+      if (y < 0) {
+        const x = (Math.random() - 0.5) * 100, z = (Math.random() - 0.5) * 100, nextY = 35 + Math.random() * 25;
+        positions.setXYZ(i, x, nextY, z);
+        positions.setXYZ(i + 1, x - 0.08, nextY - 1.1, z - 0.08);
+      } else {
+        positions.setY(i, y);
+        positions.setY(i + 1, y - 1.1);
+      }
+    }
+    positions.needsUpdate = true;
   }
 
   setQuality(low: boolean) {
@@ -731,8 +772,8 @@ export class World {
     this.camera.position.lerp(pos, this.clock < 0.3 ? 1 : k);
     this.camera.lookAt(target);
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = this.overview ? 850 : 380;
-    fog.far = this.overview ? 2800 : 1700;
+    fog.near = this.weatherMode === "rain" ? (this.overview ? 420 : 120) : (this.overview ? 850 : 380);
+    fog.far = this.weatherMode === "rain" ? (this.overview ? 1100 : 520) : (this.overview ? 2800 : 1700);
   }
 
   private loop = () => {
@@ -751,6 +792,7 @@ export class World {
     updateAnimatedAssets(dt);
     this.updateCamera(dt);
     this.updateTime();
+    this.updateWeather(dt);
     this.updateNear();
   }
 
@@ -758,7 +800,7 @@ export class World {
   debugInfo() {
     let meshes = 0;
     this.scene.traverse((o) => void (o instanceof THREE.Mesh && meshes++));
-    return { meshes, blocks: BLOCKS.length, triangles: this.renderer.info.render.triangles, calls: this.renderer.info.render.calls };
+    return { meshes, blocks: BLOCKS.length, triangles: this.renderer.info.render.triangles, calls: this.renderer.info.render.calls, weather: this.weatherMode };
   }
 
   dispose() {
@@ -770,6 +812,8 @@ export class World {
     });
     this.envTarget?.dispose();
     this.pmrem.dispose();
+    this.rain?.geometry.dispose();
+    (this.rain?.material as THREE.Material | undefined)?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
