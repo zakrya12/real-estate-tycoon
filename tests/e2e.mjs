@@ -74,6 +74,11 @@ await shot(page, "06-finished", 1500);
 await page.getByRole("button", { name: "السوق", exact: true }).click();
 await page.waitForTimeout(6000);
 check(await page.getByText("الدخل اليومي").isVisible(), "property rented");
+const entered = await page.evaluate(() => window.__ret.enterBuilding("villa-8"));
+check(entered && await page.evaluate(() => window.__ret.isInside), "player enters furnished building interior");
+await shot(page, "06b-building-interior", 1200);
+await page.evaluate(() => window.__ret.exitBuilding());
+check(!(await page.evaluate(() => window.__ret.isInside)), "player exits building interior");
 
 // save survives reload
 await page.getByTitle("إيقاف").click();
