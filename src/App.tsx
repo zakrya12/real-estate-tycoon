@@ -83,6 +83,7 @@ export default function App() {
     const key = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
       if (e.code === "Escape") setOpen(null);
+      if (e.code === "KeyE" && world.isInside) { world.exitBuilding(); return; }
       if (e.code === "KeyE" && near) {
         if (near.type === "lot") setOpen({ type: "lot", id: near.id });
         else world.toggleCar();
@@ -197,6 +198,10 @@ export default function App() {
               className="h-14 w-14 rounded-2xl border border-white/10 bg-slate-950/70 text-xl text-white" title="استدعاء السيارة / النزول">{driving ? "🚶" : "🚗"}</button>
           </nav>
 
+          {!open && world.isInside && (
+            <button type="button" onClick={() => world.exitBuilding()} className="pointer-events-auto absolute right-1/2 top-20 translate-x-1/2 rounded-xl border border-amber-300/40 bg-slate-950/85 px-4 py-2 text-sm font-bold text-amber-100 shadow-xl">🚪 الخروج من المبنى</button>
+          )}
+
           {!open && nextMission && (
             <button type="button" onClick={() => setOpen({ type: "company", tab: "missions" })}
               className="pointer-events-auto absolute right-2 top-28 max-w-[55%] rounded-2xl bg-slate-950/65 px-3 py-2 text-right text-xs text-white sm:top-20">
@@ -209,6 +214,11 @@ export default function App() {
               <Button variant="primary" className="pointer-events-auto shadow-2xl" onClick={() => (near.type === "lot" ? setOpen({ type: "lot", id: near.id }) : world.toggleCar())}>
                 {near.type === "lot" ? `E • ${lotById(near.id).name}` : "F • قيادة السيارة"}
               </Button>
+              {near.type === "lot" && state.lots[near.id]?.design && state.lots[near.id]?.status !== "building" && (
+                <Button variant="default" className="pointer-events-auto shadow-2xl" onClick={() => world.enterBuilding(near.id)}>
+                  🏠 دخول المبنى
+                </Button>
+              )}
             </div>
           )}
 
