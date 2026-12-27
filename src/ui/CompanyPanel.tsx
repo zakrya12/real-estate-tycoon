@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { EQUIPMENT, LOTS, MAX_WORKERS, UPGRADES, WORKER_HIRE, WORKER_WAGE, ZONE_LEVEL, lotById, type EquipmentId, type UpgradeId } from "../game/data";
 import {
-  BRANCHES, DEPARTMENTS, MISSIONS, buildSpeed, buyAuctionLand, buyEquipment, claimMission, hire, hireDepartment, openBranch, landPrice, level, loanLimit, money, netWorth, repayLoan,
-  sellEquipment, takeLoan, upgrade, type DepartmentId, type GameState, type Result,
+  BANKS, LOAN_TERMS, applyForBankLoan, repayBankLoan, BRANCHES, DEPARTMENTS, MISSIONS, buildSpeed, buyAuctionLand, buyEquipment, claimMission, hire, hireDepartment, openBranch, landPrice, level, money, netWorth,
+  sellEquipment, upgrade, type BankId, type DepartmentId, type GameState, type Result,
 } from "../game/economy";
 import { apply } from "../game/store";
 import { cn } from "../utils/cn";
 import { Bar, Button, Panel, Row } from "./common";
 
-export type CompanyTab = "projects" | "company" | "equipment" | "missions" | "empire" | "auction";
+export type CompanyTab = "projects" | "company" | "bank" | "equipment" | "missions" | "empire" | "auction";
 export const TABS: [CompanyTab, string, string][] = [
   ["projects", "🏘️", "العقارات"],
   ["company", "🏢", "الشركة"],
+  ["bank", "🏦", "البنوك"],
   ["equipment", "🚜", "المعدات"],
   ["missions", "🎯", "المهام"],
   ["empire", "🌍", "التوسع"],
@@ -30,11 +31,15 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
 }) {
   const run = (r: Result) => onToast(apply(r));
   const [filter, setFilter] = useState<"mine" | "market">(Object.keys(state.lots).length ? "mine" : "market");
+  const [bankId, setBankId] = useState<BankId>("riyadh");
+  const [loanAmount, setLoanAmount] = useState("1000000");
+  const [termYears, setTermYears] = useState<number>(5);
+  const [signature, setSignature] = useState(state.company);
   const list = LOTS.filter((l) => (filter === "mine" ? !!state.lots[l.id] : !state.lots[l.id]));
 
   return (
     <Panel title={TABS.find((t) => t[0] === tab)![2]} onClose={onClose}>
-      <div className="grid grid-cols-6 gap-1">
+      <div className="grid grid-cols-7 gap-1">
         {TABS.map(([k, icon, name]) => (
           <Button key={k} variant={tab === k ? "primary" : "default"} onClick={() => onTab(k)} className="px-1 text-xs">{icon} {name}</Button>
         ))}
@@ -123,6 +128,80 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
               <p key={i} className={cn("text-xs leading-6", l.kind === "bad" ? "text-rose-300" : "text-slate-300")}>يوم {l.day}: {l.text}</p>
             ))}
           </div>
+        </>
+      )}
+
+
+      {tab === "bank" && (
+        <>
+          <div className="rounded-2xl border border-amber-300/25 bg-gradient-to-br from-amber-400/10 to-transparent p-4">
+            <p className="text-lg font-black text-amber-200">🏦 المركز المصرفي</p>
+            <p className="mt-1 text-xs leading-5 text-slate-300">اختر بنكاً، وحدد مبلغ التمويل ومدته، ثم راجع عقد التمويل ووقّع الشيك إلكترونياً داخل اللعبة.</p>
+            <Row label="النقد المتاح" value={money(state.cash)} />
+            <Row label="إجمالي الدين" value={money(state.bankLoan?.balance ?? state.loan)} tone={state.loan ? "bad" : "good"} />
+            <Row label="الحد الأعلى للقرض" value="200 مليار ر.س" />
+          </div>
+          {state.inJailUntilDay > state.day && (
+            <div className="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-3 text-rose-200">
+              <b>🚔 أنت في السجن</b>
+              <p className="mt-1 text-xs">باقي {state.inJailUntilDay - state.day} يوم من أيام اللعبة. لا يمكنك توقيع قرض جديد حتى انتهاء المدة.</p>
+            </div>
+          )}
+          {state.bankLoan && state.bankLoan.balance > 0 ? (
+            <div className="space-y-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/5 p-3">
+              <p className="font-bold text-emerald-200">📄 عقد التمويل النشط</p>
+              <Row label="البنك" value={BANKS[state.bankLoan.bankId as BankId]?.name ?? state.bankLoan.bankId} />
+              <Row label="أصل القرض" value={money(state.bankLoan.principal)} />
+              <Row label="المتبقي" value={money(state.bankLoan.balance)} tone="bad" />
+              <Row label="الفائدة السنوية" value={(state.bankLoan.annualRate * 100).toFixed(2) + "%"} />
+              <Row label="مدة العقد" value={state.bankLoan.termYears + " سنة"} />
+              <Row label="القسط الشهري" value={money(state.bankLoan.monthlyPayment)} />
+              <Row label="موعد القسط القادم" value={"يوم " + state.bankLoan.nextPaymentDay} />
+              <Row label="الشيك الموقع" value={state.bankLoan.checkNo} />
+              <Row label="التوقيع" value={state.bankLoan.signedBy} />
+              <Row label="الأقساط المتعثرة" value={state.bankLoan.missedPayments + " / 3"} tone={state.bankLoan.missedPayments ? "bad" : undefined} />
+              <div className="rounded-xl border border-white/10 bg-slate-950/70 p-3">
+                <p className="text-center text-xs text-slate-400">سند سداد مبكر</p>
+                <input aria-label="مبلغ السداد" type="number" min="1" max={state.bankLoan.balance} defaultValue={Math.min(state.bankLoan.balance, 1000000)} id="bank-repay-amount" className="mt-2 w-full rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-white" />
+                <Button className="mt-2 w-full" onClick={() => {
+                  const el = document.getElementById("bank-repay-amount") as HTMLInputElement | null;
+                  run(repayBankLoan(state, Number(el?.value ?? 0)));
+                }}>💳 سداد المبلغ المحدد</Button>
+                <Button variant="danger" className="mt-2 w-full" onClick={() => run(repayBankLoan(state, state.bankLoan!.balance))}>إغلاق القرض بالكامل • {money(state.bankLoan.balance)}</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <p className="text-sm font-bold text-white">اختر البنك</p>
+                {(Object.entries(BANKS) as [BankId, typeof BANKS[BankId]][]).map(([id, bank]) => (
+                  <button type="button" key={id} onClick={() => setBankId(id)} className={"w-full rounded-xl border p-3 text-right " + (bankId === id ? "border-amber-300/60 bg-amber-300/10" : "border-white/10 bg-white/5")}>
+                    <b>{bank.name}</b>
+                    <p className="mt-1 text-xs text-slate-400">فائدة سنوية {(bank.annualRate * 100).toFixed(2)}% • تمويل حتى {money(bank.max)}</p>
+                  </button>
+                ))}
+              </div>
+              <div className="space-y-3 rounded-2xl bg-white/5 p-3">
+                <label className="block text-sm font-semibold">مبلغ القرض (من مليون إلى 200 مليار ريال)</label>
+                <input type="number" min="1000000" max="200000000000" step="1000000" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-3 text-lg font-bold text-white" />
+                <label className="block text-sm font-semibold">مدة السداد</label>
+                <div className="grid grid-cols-5 gap-1">
+                  {LOAN_TERMS.map((years) => <Button key={years} className="px-1" variant={termYears === years ? "primary" : "default"} onClick={() => setTermYears(years)}>{years}س</Button>)}
+                </div>
+                <label className="block text-sm font-semibold">الاسم والتوقيع الإلكتروني على الشيك</label>
+                <input value={signature} onChange={(e) => setSignature(e.target.value)} maxLength={40} placeholder="اسم صاحب الشركة" className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-3 text-white" />
+                <div className="rounded-xl border border-amber-300/30 bg-amber-300/5 p-3">
+                  <p className="text-center text-xs font-bold text-amber-200">معاينة شيك مصرفي — غير قابل للتحويل</p>
+                  <p className="mt-2 text-xs text-slate-300">المستفيد: {signature || "اسم صاحب الشركة"}</p>
+                  <p className="mt-1 text-xl font-black text-white">{Number(loanAmount) > 0 ? money(Number(loanAmount)) : "أدخل مبلغ القرض"}</p>
+                  <p className="mt-1 text-xs text-slate-400">البنك: {BANKS[bankId].name} • المدة: {termYears} سنة</p>
+                  <p className="mt-3 border-t border-dashed border-amber-300/40 pt-2 text-left text-sm italic text-amber-200">{signature || "التوقيع الإلكتروني"}</p>
+                </div>
+                <p className="text-xs leading-5 text-slate-400">القسط يُخصم كل 30 يوماً داخل اللعبة. عند عدم توفر المبلغ لثلاثة أقساط متتالية، تتدخل الشرطة وتبدأ عقوبة سجن داخل اللعبة.</p>
+                <Button variant="primary" className="w-full" disabled={Number(loanAmount) < 1000000 || Number(loanAmount) > BANKS[bankId].max || !Number.isFinite(Number(loanAmount)) || !signature.trim() || state.inJailUntilDay > state.day} onClick={() => run(applyForBankLoan(state, bankId, Number(loanAmount), termYears, signature))}>✍️ أوافق وأوقّع عقد القرض</Button>
+              </div>
+            </>
+          )}
         </>
       )}
 
