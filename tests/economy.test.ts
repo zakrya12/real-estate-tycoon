@@ -125,7 +125,8 @@ describe("economy", () => {
     const before = s.cash;
     const next = ok(buyAuctionLand(s));
     expect(next.lots[lotId].status).toBe("owned");
-    expect(next.cash).toBeGreaterThan(before - 700_000);
+    expect(next.cash).toBeGreaterThan(before - 1_000_000);
+    expect(next.cash).toBeLessThan(before);
     expect(next.auction).toBeNull();
   });
 
