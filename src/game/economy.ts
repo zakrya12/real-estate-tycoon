@@ -48,6 +48,8 @@ export interface GameState {
   dailyNet: number;
   departments: { engineering: number; sales: number; finance: number; operations: number; legal: number };
   branches: string[];
+  marketEvent: { id: string; title: string; description: string; marketShift: number; endsDay: number } | null;
+  auction: { lotId: string; discount: number; endsDay: number } | null;
 }
 
 export interface Result {
@@ -77,6 +79,8 @@ export function newGame(company = "شركتي العقارية"): GameState {
     dailyNet: 0,
     departments: { engineering: 0, sales: 0, finance: 0, operations: 0, legal: 0 },
     branches: ["riyadh"],
+    marketEvent: null,
+    auction: { lotId: "villa-7", discount: 0.14, endsDay: 8 },
   };
 }
 
@@ -331,6 +335,23 @@ export const openBranch = (state: GameState, id: string) =>
     return `تم افتتاح ${branch.name} بنجاح`;
   });
 
+export const buyAuctionLand = (state: GameState) =>
+  act(state, (s) => {
+    const offer = s.auction;
+    if (!offer || offer.endsDay < s.day) return { error: "انتهى المزاد، انتظر العرض التالي" };
+    const lot = LOTS.find((item) => item.id === offer.lotId);
+    if (!lot || s.lots[lot.id]) return { error: "الأرض لم تعد متاحة في المزاد" };
+    if (level(s.xp) < ZONE_LEVEL[lot.zone]) return { error: `تحتاج مستوى الشركة ${ZONE_LEVEL[lot.zone]}` };
+    const price = Math.round(landPrice(s, lot.id) * (1 - offer.discount));
+    if (s.cash < price) return { error: "السيولة غير كافية للفوز بالمزاد" };
+    s.cash -= price;
+    s.lots[lot.id] = { status: "owned", progress: 0, buildDays: 0, invested: price, earned: 0 };
+    s.stats.landBought++;
+    s.xp += 25;
+    s.auction = null;
+    return `فزت بالمزاد على ${lot.name} بخصم ${Math.round(offer.discount * 100)}٪`;
+  });
+
 // ---------------- Missions ----------------
 export interface Mission {
   id: string;
@@ -369,8 +390,25 @@ export const claimMission = (state: GameState, id: string) =>
 export function tick(state: GameState, rng: () => number = Math.random): GameState {
   const s = structuredClone(state);
   s.day++;
+  if (s.marketEvent && s.marketEvent.endsDay < s.day) s.marketEvent = null;
+  if (!s.marketEvent && s.day % 18 === 0 && rng() < 0.65) {
+    const events = [
+      { id: "boom", title: "طفرة استثمارية", description: "ارتفاع الطلب على العقارات والمشاريع الجديدة.", marketShift: 0.018 },
+      { id: "tourism", title: "موسم سياحي نشط", description: "زيادة الإقبال على الفنادق والعقارات الفاخرة.", marketShift: 0.012 },
+      { id: "slowdown", title: "تباطؤ السوق", description: "انخفاض مؤقت في حركة البيع والشراء.", marketShift: -0.016 },
+      { id: "infrastructure", title: "مشاريع بنية تحتية", description: "تحسن جاذبية المناطق القريبة من الخدمات.", marketShift: 0.01 },
+    ];
+    const event = events[Math.floor(rng() * events.length)];
+    s.marketEvent = { ...event, endsDay: s.day + 9 };
+    addLog(s, `📰 حدث السوق: ${event.title}`, "info");
+  }
+  if (!s.auction || s.auction.endsDay < s.day || s.lots[s.auction.lotId]) {
+    const available = LOTS.filter((lot) => !s.lots[lot.id] && level(s.xp) >= ZONE_LEVEL[lot.zone]);
+    const lot = available.length ? available[Math.floor(rng() * available.length)] : null;
+    s.auction = lot ? { lotId: lot.id, discount: 0.08 + rng() * 0.14, endsDay: s.day + 6 } : null;
+  }
   // market random walk with mean reversion
-  s.market = Math.min(1.3, Math.max(0.8, s.market + (rng() - 0.5) * 0.025 + (1 - s.market) * 0.02));
+  s.market = Math.min(1.3, Math.max(0.8, s.market + (rng() - 0.5) * 0.025 + (1 - s.market) * 0.02 + (s.marketEvent?.marketShift ?? 0)));
   if (s.day % 5 === 0) s.marketHistory = [...s.marketHistory, s.market].slice(-30);
 
   let income = 0;
@@ -446,6 +484,8 @@ export function parseSave(raw: string): GameState | null {
     return {
       ...base, ...d, lots,
       departments: { ...base.departments, ...d.departments },
+      marketEvent: d.marketEvent && typeof d.marketEvent.title === "string" ? d.marketEvent : null,
+      auction: d.auction && LOTS.some((lot) => lot.id === d.auction.lotId) ? d.auction : base.auction,
       branches: Array.isArray(d.branches) ? [...new Set(["riyadh", ...d.branches.filter((id: string) => id in BRANCHES)])] : base.branches,
       equipment: { ...base.equipment, ...d.equipment },
       upgrades: { ...base.upgrades, ...d.upgrades },
