@@ -3,7 +3,7 @@ import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { BLOCKS, HALF, LOTS, PITCH, ZONE_LEVEL, blockCenter, type Design, type LotDef } from "../game/data";
 import { level, type GameState } from "../game/economy";
 import { disposeGroup } from "./builder";
-import { setAnimatedMotion, updateAnimatedAssets, upgradeGroupWithAnimatedGLB, upgradeGroupWithRocketbox } from "./assets";
+import { setAnimatedMotion, updateAnimatedAssets, upgradeGroupWithRocketbox } from "./assets";
 import { buildingHeight, constructionSite, finishedBuilding, footprint } from "./buildings";
 import { person, type Person } from "./characters";
 import { aabb, buildCity, vacantLot, type AABB } from "./city";
@@ -182,7 +182,7 @@ export class World {
   }
 
   setQuality(low: boolean) {
-    this.renderer.setPixelRatio(low ? 1 : Math.min(2, window.devicePixelRatio));
+    this.renderer.setPixelRatio(low ? Math.min(1.5, window.devicePixelRatio) : Math.min(2, window.devicePixelRatio));
     this.renderer.shadowMap.enabled = !low;
     this.scene.traverse((o) => {
       if (o instanceof THREE.Mesh) (o.material as THREE.Material).needsUpdate = true;
@@ -194,7 +194,7 @@ export class World {
     const w = this.container.clientWidth || 1, h = this.container.clientHeight || 1;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
-    this.camera.fov = w < h ? 72 : 58;
+    this.camera.fov = w < h ? 65 : 56;
     this.camera.updateProjectionMatrix();
   }
 
