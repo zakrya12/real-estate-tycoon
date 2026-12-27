@@ -395,11 +395,13 @@ export class World {
       this.collide(p.position, 0.45);
       p.visible = true;
       this.dist = 9;
+      playEngine();
     } else if (force || p.position.distanceTo(c.position) < 5) {
       this.driving = true;
       p.visible = false;
       this.yaw = c.rotation.y + Math.PI;
       this.dist = 12;
+      playEngine();
     }
   }
 
