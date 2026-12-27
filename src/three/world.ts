@@ -365,6 +365,7 @@ export class World {
     this.yaw = inside.facing + Math.PI;
     this.pitch = 0.2;
     this.dist = 9;
+    this.updateNear();
     return true;
   }
 
