@@ -51,7 +51,7 @@ export function Minimap({ world, state, onClick }: { world: World; state: GameSt
     const draw = () => {
       const g = ref.current?.getContext("2d");
       if (!g) return;
-      const S = 160, k = S / (HALF * 2), t = (v: number) => (v + HALF) * k;
+      const S = 512, unit = S / 160, k = S / (HALF * 2), t = (v: number) => (v + HALF) * k;
       g.fillStyle = "#3a3d42";
       g.fillRect(0, 0, S, S);
       BLOCKS.forEach((row, j) =>
@@ -70,13 +70,13 @@ export function Minimap({ world, state, onClick }: { world: World; state: GameSt
       g.translate(t(p.x), t(p.z));
       g.rotate(-p.heading + Math.PI);
       g.beginPath();
-      g.moveTo(0, -7);
-      g.lineTo(5, 5);
-      g.lineTo(-5, 5);
+      g.moveTo(0, -7 * unit);
+      g.lineTo(5 * unit, 5 * unit);
+      g.lineTo(-5 * unit, 5 * unit);
       g.closePath();
       g.fillStyle = "#fff";
       g.strokeStyle = "#e11d48";
-      g.lineWidth = 2;
+      g.lineWidth = 2 * unit;
       g.stroke();
       g.fill();
       g.restore();
