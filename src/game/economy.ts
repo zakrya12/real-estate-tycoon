@@ -458,6 +458,7 @@ export function tick(state: GameState, rng: () => number = Math.random): GameSta
   let expenses = s.workers * WORKER_WAGE;
 
   if (s.bankLoan && s.bankLoan.balance > 0 && s.day >= s.bankLoan.nextPaymentDay) {
+    s.bankLoan.balance = Math.round(s.bankLoan.balance * (1 + s.bankLoan.annualRate / 12));
     const due = Math.min(s.bankLoan.monthlyPayment, s.bankLoan.balance);
     if (s.cash >= due) {
       s.cash -= due;
