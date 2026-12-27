@@ -9,6 +9,7 @@ import { person, type Person } from "./characters";
 import { aabb, buildCity, vacantLot, type AABB } from "./city";
 import { setNightFactor } from "./materials";
 import { buildInterior } from "./interior";
+import { playEnter, playExit, playEngine } from "./audio";
 import { bulldozer, car, excavator, mixerTruck, towerCrane, type Vehicle } from "./vehicles";
 
 export type TimeMode = "auto" | "day" | "sunset" | "night";
@@ -351,6 +352,7 @@ export class World {
     this.dist = 6.5;
     this.near = null;
     this.events.onNear(null);
+    playEnter();
     return true;
   }
 
@@ -367,6 +369,7 @@ export class World {
     this.pitch = 0.2;
     this.dist = 9;
     this.updateNear();
+    playExit();
     return true;
   }
 
