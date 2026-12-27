@@ -708,6 +708,7 @@ export class World {
     this.clock += dt;
     this.movePlayer(dt);
     this.moveOthers(dt);
+    updateAnimatedAssets(dt);
     this.updateCamera(dt);
     this.updateTime();
     this.updateNear();
