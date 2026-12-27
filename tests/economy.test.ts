@@ -92,7 +92,7 @@ describe("economy", () => {
     const premium = { ...basic, features: ["pool", "gym", "cinema", "spa", "restaurant", "rooftop", "security", "evcharger"] as const };
     expect(buildCost(s, "villa", premium as never)).toBeGreaterThan(buildCost(s, "villa", basic));
     const owned = ok(buyLand(s, "villa-2"));
-    const withDesign = { ...owned, lots: { ...owned.lots, "villa-2": { ...owned.lots["villa-2"], design: premium, status: "ready" as const } } };
+    const withDesign = { ...owned, lots: { ...owned.lots, "villa-2": { ...owned.lots["villa-2"], design: premium as never, status: "ready" as const } } };
     const baseDesign = { ...owned, lots: { ...owned.lots, "villa-2": { ...owned.lots["villa-2"], design: basic, status: "ready" as const } } };
     expect(propertyValue(withDesign, "villa-2")).toBeGreaterThan(propertyValue(baseDesign, "villa-2"));
   });
@@ -107,7 +107,7 @@ describe("economy", () => {
   });
 
   it("international branches unlock at company level and generate daily net revenue", () => {
-    let s = { ...newGame(), xp: 5200 };
+    let s = { ...newGame(), xp: 5200, cash: 100_000_000 };
     const branch = BRANCHES.dubai;
     s = ok(openBranch(s, "dubai"));
     expect(s.branches).toContain("dubai");
