@@ -784,12 +784,19 @@ export class World {
         }
       }
     }
-    const k = this.focus || this.overview ? Math.min(1, dt * 4) : Math.min(1, dt * 14);
-    this.camera.position.lerp(pos, this.clock < 0.3 ? 1 : k);
-    this.camera.lookAt(target);
+    const k = this.focus || this.overview ? Math.min(1, dt * 3.2) : Math.min(1, dt * 8);
+    if (this.clock < 0.3) {
+      this.camera.position.copy(pos);
+      this.cameraTarget.copy(target);
+    } else {
+      this.camera.position.lerp(pos, k);
+      this.cameraTarget.lerp(target, k);
+    }
+    this.camera.lookAt(this.cameraTarget);
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = this.weatherMode === "rain" ? (this.overview ? 650 : 150) : (this.overview ? 1500 : 700);
-    fog.far = this.weatherMode === "rain" ? (this.overview ? 1500 : 720) : (this.overview ? 5200 : 3200);
+    // Keep distant architecture crisp; only rain adds a modest atmospheric veil.
+    fog.near = this.weatherMode === "rain" ? (this.overview ? 900 : 320) : (this.overview ? 2200 : 1200);
+    fog.far = this.weatherMode === "rain" ? (this.overview ? 4200 : 1800) : (this.overview ? 9000 : 6200);
   }
 
   private loop = () => {
