@@ -710,7 +710,7 @@ export class World {
         c.z + Math.cos(this.yaw) * Math.cos(this.pitch) * d,
       );
       // pull the camera in front of walls
-      const walls = [...this.city.colliders, ...[...this.visuals.values()].flatMap((v) => v.colliders)];
+      const walls = this.interior ? [] : [...this.city.colliders, ...[...this.visuals.values()].flatMap((v) => v.colliders)];
       for (let t = 0.2; t <= 1; t += 0.05) {
         const x = target.x + (pos.x - target.x) * t, z = target.z + (pos.z - target.z) * t, y = target.y + (pos.y - target.y) * t;
         const blocked = y < 9 && walls
