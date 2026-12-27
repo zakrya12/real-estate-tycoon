@@ -1,20 +1,21 @@
 import { useState } from "react";
-import { EQUIPMENT, LOTS, MAX_WORKERS, UPGRADES, WORKER_HIRE, WORKER_WAGE, ZONE_LEVEL, type EquipmentId, type UpgradeId } from "../game/data";
+import { EQUIPMENT, LOTS, MAX_WORKERS, UPGRADES, WORKER_HIRE, WORKER_WAGE, ZONE_LEVEL, lotById, type EquipmentId, type UpgradeId } from "../game/data";
 import {
-  BRANCHES, DEPARTMENTS, MISSIONS, buildSpeed, buyEquipment, claimMission, hire, hireDepartment, openBranch, landPrice, level, loanLimit, money, netWorth, repayLoan,
+  BRANCHES, DEPARTMENTS, MISSIONS, buildSpeed, buyAuctionLand, buyEquipment, claimMission, hire, hireDepartment, openBranch, landPrice, level, loanLimit, money, netWorth, repayLoan,
   sellEquipment, takeLoan, upgrade, type DepartmentId, type GameState, type Result,
 } from "../game/economy";
 import { apply } from "../game/store";
 import { cn } from "../utils/cn";
 import { Bar, Button, Panel, Row } from "./common";
 
-export type CompanyTab = "projects" | "company" | "equipment" | "missions" | "empire";
+export type CompanyTab = "projects" | "company" | "equipment" | "missions" | "empire" | "auction";
 export const TABS: [CompanyTab, string, string][] = [
   ["projects", "🏘️", "العقارات"],
   ["company", "🏢", "الشركة"],
   ["equipment", "🚜", "المعدات"],
   ["missions", "🎯", "المهام"],
   ["empire", "🌍", "التوسع"],
+  ["auction", "🔨", "المزاد"],
 ];
 
 const STATUS = { owned: "أرض فارغة", building: "قيد البناء", ready: "جاهز", listed: "معروض للبيع", rented: "مؤجّر", sold: "مُباع" };
@@ -33,7 +34,7 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
 
   return (
     <Panel title={TABS.find((t) => t[0] === tab)![2]} onClose={onClose}>
-      <div className="grid grid-cols-5 gap-1">
+      <div className="grid grid-cols-6 gap-1">
         {TABS.map(([k, icon, name]) => (
           <Button key={k} variant={tab === k ? "primary" : "default"} onClick={() => onTab(k)} className="px-1 text-xs">{icon} {name}</Button>
         ))}
@@ -71,6 +72,13 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
             <Row label="أرباح المبيعات" value={money(state.stats.profit)} />
             <Row label="إيجارات محصلة" value={money(state.stats.rentIncome)} />
           </div>
+          {state.marketEvent && (
+            <div className="rounded-2xl border border-amber-300/25 bg-amber-300/5 p-3">
+              <p className="text-sm font-bold text-amber-200">📰 {state.marketEvent.title}</p>
+              <p className="mt-1 text-xs text-slate-300">{state.marketEvent.description}</p>
+              <p className="mt-1 text-[11px] text-slate-400">يستمر حتى اليوم {state.marketEvent.endsDay}</p>
+            </div>
+          )}
           <div>
             <p className="mb-1 text-sm text-slate-400">مؤشر أسعار السوق ({Math.round(state.market * 100)}%)</p>
             <svg viewBox="0 0 100 30" className="h-16 w-full rounded-xl bg-white/5" preserveAspectRatio="none">
@@ -115,6 +123,34 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
               <p key={i} className={cn("text-xs leading-6", l.kind === "bad" ? "text-rose-300" : "text-slate-300")}>يوم {l.day}: {l.text}</p>
             ))}
           </div>
+        </>
+      )}
+
+      {tab === "auction" && (
+        <>
+          <div className="rounded-2xl border border-amber-300/30 bg-gradient-to-br from-amber-400/10 to-transparent p-4">
+            <p className="text-lg font-black text-amber-200">🔨 مزاد الأراضي الأسبوعي</p>
+            <p className="mt-1 text-xs text-slate-300">فرصة لشراء أرض بسعر أقل من السوق. تتجدد العروض تلقائياً مع تقدم أيام اللعبة.</p>
+          </div>
+          {state.auction ? (() => {
+            const lot = lotById(state.auction.lotId);
+            const marketPrice = landPrice(state, lot.id);
+            const auctionPrice = Math.round(marketPrice * (1 - state.auction.discount));
+            return (
+              <div className="rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-3">
+                <div className="flex items-center justify-between">
+                  <b>{lot.zone === "villa" ? "🏡" : lot.zone === "tower" ? "🏙️" : "🏨"} {lot.name}</b>
+                  <span className="rounded-lg bg-emerald-400/15 px-2 py-1 text-xs text-emerald-300">خصم {Math.round(state.auction.discount * 100)}٪</span>
+                </div>
+                <p className="mt-2 text-xs text-slate-400">المساحة {lot.w} × {lot.d} م • ينتهي العرض في اليوم {state.auction.endsDay}</p>
+                <div className="mt-3 flex items-center justify-between text-sm">
+                  <span className="text-slate-400 line-through">{money(marketPrice)}</span>
+                  <b className="text-lg text-emerald-300">{money(auctionPrice)}</b>
+                </div>
+                <Button variant="primary" className="mt-3 w-full" disabled={state.cash < auctionPrice || !!state.lots[lot.id]} onClick={() => run(buyAuctionLand(state))}>🏆 اشترِ عبر المزاد</Button>
+              </div>
+            );
+          })() : <p className="rounded-xl bg-white/5 p-4 text-center text-sm text-slate-400">لا توجد أرض معروضة حالياً. سيظهر مزاد جديد قريباً.</p>}
         </>
       )}
 
