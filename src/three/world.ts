@@ -3,7 +3,7 @@ import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { BLOCKS, HALF, LOTS, PITCH, ZONE_LEVEL, blockCenter, type Design, type LotDef } from "../game/data";
 import { level, type GameState } from "../game/economy";
 import { disposeGroup } from "./builder";
-import { setAnimatedMotion, updateAnimatedAssets, upgradeGroupWithAnimatedGLB } from "./assets";
+import { setAnimatedMotion, updateAnimatedAssets, upgradeGroupWithAnimatedGLB, upgradeGroupWithRocketbox } from "./assets";
 import { buildingHeight, constructionSite, finishedBuilding, footprint } from "./buildings";
 import { person, type Person } from "./characters";
 import { aabb, buildCity, vacantLot, type AABB } from "./city";
@@ -44,7 +44,7 @@ const YARD = { x: blockCenter(1), z: blockCenter(2) };
 export class World {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(58, 1, 0.3, 2500);
+  private camera = new THREE.PerspectiveCamera(58, 1, 0.3, 5000);
   private sun = new THREE.DirectionalLight(0xffffff, 3);
   private hemi = new THREE.HemisphereLight(0xcfe3ff, 0x8a7052, 0.8);
   private sky = new Sky();
@@ -89,7 +89,7 @@ export class World {
   constructor(private container: HTMLElement, private events: WorldEvents, low: boolean) {
     this.renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.8;
+    this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.setQuality(low);
     container.appendChild(this.renderer.domElement);
@@ -103,7 +103,7 @@ export class World {
     u.mieCoefficient.value = 0.004;
     u.mieDirectionalG.value = 0.85;
     this.scene.add(this.sky);
-    this.scene.fog = new THREE.Fog(0xc9d6e3, 380, 1700);
+    this.scene.fog = new THREE.Fog(0xc9d6e3, 700, 3200);
 
     // reflections come from the real sky plus a simple ground plane
     const envSky = new Sky();
@@ -114,7 +114,9 @@ export class World {
     floor.position.y = -20;
     this.envScene.add(envSky, floor);
 
+    this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048);
+    this.sun.shadow.radius = low ? 2 : 4;
     const sc = this.sun.shadow.camera;
     sc.left = sc.bottom = -80;
     sc.right = sc.top = 80;
@@ -141,7 +143,7 @@ export class World {
     this.playerCar.group.position.set(HQ.x - 14, 0.04, HQ.z + 17);
     this.playerCar.group.rotation.y = Math.PI;
     this.scene.add(this.player.group, this.playerCar.group);
-    void upgradeGroupWithAnimatedGLB(this.player.group, "/3d-assets/models/human-rigged.glb", { height: 1.78 }, "player");
+    void upgradeGroupWithRocketbox(this.player.group, "Business_Male_01", "player");
     this.spawnTraffic(low ? 6 : 12);
     this.spawnPeds(low ? 10 : 26);
     this.bindInput();
@@ -216,6 +218,14 @@ export class World {
   }
 
   private spawnPeds(count: number) {
+    const avatars = [
+      "Male_Adult_01", "Female_Adult_01", "Male_Adult_03", "Female_Adult_03",
+      "Male_Adult_05", "Female_Adult_05", "Business_Male_01", "Business_Female_01",
+      "Medical_Male_01", "Medical_Female_01", "Police_Male_01", "Police_Female_01",
+      "Fire_Male_01", "Fire_Female_01", "Pilot_Male_01", "Pilot_Female_01",
+      "Sports_Male_01", "Sports_Female_01", "Security_Male_01", "Delivery_Male_01",
+      "Gardener_Male_01", "Chef_Male_01", "Male_Adult_08", "Female_Adult_08",
+    ];
     const shirts = [0xffffff, 0x2e6f95, 0xa23e48, 0x3d7a4a, 0xf0ead6, 0x54457f, 0xd98e32];
     for (let n = 0; n < count; n++) {
       const thobe = n % 3 === 0;
@@ -226,7 +236,7 @@ export class World {
       );
       const i = (n * 7) % 4, j = (n * 5 + Math.floor(n / 4)) % 4;
       this.scene.add(p.group);
-      if (n < 8) void upgradeGroupWithAnimatedGLB(p.group, "/3d-assets/models/human-rigged.glb", { height: 1.78 }, "pedestrian");
+      void upgradeGroupWithRocketbox(p.group, avatars[n % avatars.length], "pedestrian");
       this.peds.push({ p, cx: blockCenter(i), cz: blockCenter(j), s: (n * 53) % 200, dir: n % 2 ? 1 : -1, speed: 1.2 + (n % 4) * 0.15 });
     }
   }
@@ -315,7 +325,7 @@ export class World {
         const n = Math.max(1, Math.min(lot.zone === "villa" ? 2 : 2, Math.round(state.workers / 3)));
         for (let k = 0; k < n; k++) {
           const p = person({ shirt: k % 2 ? 0x3b5d7a : 0x55606b, pants: 0x34383e, outfit: "worker", skin: [0xc99070, 0x8d5a3b][k % 2] });
-          void upgradeGroupWithAnimatedGLB(p.group, "/3d-assets/models/human-rigged.glb", { height: 1.78 }, "worker");
+          void upgradeGroupWithRocketbox(p.group, k % 2 ? "Construction_Female_01" : "Construction_Male_01", "worker");
           this.scene.add(p.group);
           workers.push({ person: p, cx: c.x, cz: c.z, rx: 0, rz: 0, t: (k / n) * Math.PI * 2, speed: 0.12 + (k % 3) * 0.03 });
           const a = workers[workers.length - 1];
@@ -703,15 +713,15 @@ export class World {
     this.sun.position.copy(look).addScaledVector(lightDir, 180);
     this.sun.target.position.copy(look);
     this.sun.color.set(0xfff4e2).lerp(new THREE.Color(0xff9348), warm * day);
-    this.sun.intensity = day * 2.9;
+    this.sun.intensity = day * 3.6;
     if (day <= 0.02) {
       this.sun.color.set(0x7f9bd6);
       this.sun.intensity = 1.1;
     }
-    this.hemi.intensity = 1.5 - day * 0.55;
+    this.hemi.intensity = 1.15 + day * 0.2;
     this.hemi.color.set(0x7c93c8).lerp(new THREE.Color(0xcfe3ff), day);
-    this.scene.environmentIntensity = 0.3 + day * 0.22;
-    this.renderer.toneMappingExposure = 1.05 - day * 0.3;
+    this.scene.environmentIntensity = 0.62 + day * 0.32;
+    this.renderer.toneMappingExposure = 1.16 + day * 0.12;
     const fog = (this.scene.fog as THREE.Fog).color;
     fog.set(0x101a2e).lerp(new THREE.Color(0xc4d3e2), day).lerp(new THREE.Color(0xe0a679), warm * day * 0.6);
     this.sky.visible = day > 0.02;
@@ -772,8 +782,8 @@ export class World {
     this.camera.position.lerp(pos, this.clock < 0.3 ? 1 : k);
     this.camera.lookAt(target);
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = this.weatherMode === "rain" ? (this.overview ? 420 : 120) : (this.overview ? 850 : 380);
-    fog.far = this.weatherMode === "rain" ? (this.overview ? 1100 : 520) : (this.overview ? 2800 : 1700);
+    fog.near = this.weatherMode === "rain" ? (this.overview ? 650 : 150) : (this.overview ? 1500 : 700);
+    fog.far = this.weatherMode === "rain" ? (this.overview ? 1500 : 720) : (this.overview ? 5200 : 3200);
   }
 
   private loop = () => {
