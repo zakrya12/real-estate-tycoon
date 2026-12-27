@@ -75,7 +75,7 @@ export function newGame(company = "شركتي العقارية"): GameState {
     stats: { landBought: 0, started: 0, completed: { villa: 0, tower: 0, hotel: 0 }, sold: 0, rented: 0, rentIncome: 0, profit: 0 },
     log: [{ day: 1, text: "مرحباً بك! ابدأ بشراء أرض سكنية.", kind: "info" }],
     dailyNet: 0,
-    departments: { engineering: 1, sales: 1, finance: 0, operations: 1, legal: 0 },
+    departments: { engineering: 0, sales: 0, finance: 0, operations: 0, legal: 0 },
     branches: ["riyadh"],
   };
 }
