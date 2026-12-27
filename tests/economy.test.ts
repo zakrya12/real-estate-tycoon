@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LOTS } from "../src/game/data";
 import {
-  MISSIONS, buildCost, buyEquipment, buyLand, claimMission, defaultDesign, hire, listForSale, netWorth, newGame,
+  BRANCHES, MISSIONS, buildCost, buyEquipment, buyLand, claimMission, defaultDesign, hire, hireDepartment, listForSale, netWorth, newGame, openBranch,
   parseSave, propertyValue, rentOut, startBuild, takeLoan, tick, type GameState, type Result,
 } from "../src/game/economy";
 
@@ -84,6 +84,39 @@ describe("economy", () => {
     for (const id of ["villa-0", "villa-1", "villa-2", "villa-3", "villa-4", "tower-0", "tower-1", "hotel-0"]) flip(id);
     expect(s.stats.completed.hotel).toBe(1);
     expect(netWorth(s)).toBeGreaterThan(15_000_000);
+  });
+
+  it("premium amenities increase construction cost and property value", () => {
+    const s = newGame();
+    const basic = defaultDesign("villa");
+    const premium = { ...basic, features: ["pool", "gym", "cinema", "spa", "restaurant", "rooftop", "security", "evcharger"] as const };
+    expect(buildCost(s, "villa", premium as never)).toBeGreaterThan(buildCost(s, "villa", basic));
+    const owned = ok(buyLand(s, "villa-2"));
+    const withDesign = { ...owned, lots: { ...owned.lots, "villa-2": { ...owned.lots["villa-2"], design: premium, status: "ready" as const } } };
+    const baseDesign = { ...owned, lots: { ...owned.lots, "villa-2": { ...owned.lots["villa-2"], design: basic, status: "ready" as const } } };
+    expect(propertyValue(withDesign, "villa-2")).toBeGreaterThan(propertyValue(baseDesign, "villa-2"));
+  });
+
+  it("department upgrades are paid, persistent and affect operating costs", () => {
+    let s = newGame();
+    const before = s.cash;
+    s = ok(hireDepartment(s, "engineering"));
+    expect(s.departments.engineering).toBe(2);
+    expect(s.cash).toBeLessThan(before);
+    expect(parseSave(JSON.stringify(s))?.departments).toEqual(s.departments);
+  });
+
+  it("international branches unlock at company level and generate daily net revenue", () => {
+    let s = { ...newGame(), xp: 5200 };
+    const branch = BRANCHES.dubai;
+    s = ok(openBranch(s, "dubai"));
+    expect(s.branches).toContain("dubai");
+    const before = s.cash;
+    const next = tick(s, () => 0.5);
+    expect(next.cash - before).toBeGreaterThan(0);
+    expect(openBranch(next, "dubai").ok).toBe(false);
+    expect(parseSave(JSON.stringify(s))?.branches).toContain("dubai");
+    expect(branch.dailyIncome).toBeGreaterThan(branch.dailyCost);
   });
 
   it("save round-trips and rejects garbage", () => {
