@@ -34,7 +34,7 @@ function speckle(g: CanvasRenderingContext2D, r: () => number, size: number, bas
 const textures: Record<string, THREE.Texture> = {};
 function tex(name: "asphalt" | "grass" | "paving" | "plaster" | "roof" | "wood" | "soil" | "stone") {
   if (textures[name]) return textures[name];
-  const S = 256;
+  const S = 512;
   const t = {
     asphalt: () => canvasTex(S, (g, r) => speckle(g, r, S, "#4a4c50", 0.18, 9000), 8),
     grass: () =>
