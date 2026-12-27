@@ -89,7 +89,8 @@ export class World {
   constructor(private container: HTMLElement, private events: WorldEvents, low: boolean) {
     this.renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.setQuality(low);
     container.appendChild(this.renderer.domElement);
@@ -103,7 +104,7 @@ export class World {
     u.mieCoefficient.value = 0.004;
     u.mieDirectionalG.value = 0.85;
     this.scene.add(this.sky);
-    this.scene.fog = new THREE.Fog(0xc9d6e3, 700, 3200);
+    this.scene.fog = new THREE.Fog(0xb7c5d2, 900, 4200);
 
     // reflections come from the real sky plus a simple ground plane
     const envSky = new Sky();
@@ -158,8 +159,8 @@ export class World {
     this.weatherMode = mode;
     if (this.rain) this.rain.visible = mode === "rain";
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = mode === "rain" ? 120 : 380;
-    fog.far = mode === "rain" ? 520 : 1700;
+    fog.near = mode === "rain" ? 140 : 900;
+    fog.far = mode === "rain" ? 760 : 4200;
   }
 
   private updateWeather(dt: number) {
@@ -182,8 +183,12 @@ export class World {
   }
 
   setQuality(low: boolean) {
-    this.renderer.setPixelRatio(low ? Math.min(1.5, window.devicePixelRatio) : Math.min(2, window.devicePixelRatio));
-    this.renderer.shadowMap.enabled = !low;
+    this.renderer.setPixelRatio(low ? Math.min(1.65, window.devicePixelRatio) : Math.min(2.25, window.devicePixelRatio));
+    // Keep contact shadows on mobile too; a lower-resolution shadow map is cheaper than a flat, floating-looking city.
+    this.renderer.shadowMap.enabled = true;
+    this.sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048);
+    this.sun.shadow.radius = low ? 2.5 : 3.5;
+    this.sun.shadow.needsUpdate = true;
     this.scene.traverse((o) => {
       if (o instanceof THREE.Mesh) (o.material as THREE.Material).needsUpdate = true;
     });
@@ -713,17 +718,17 @@ export class World {
     this.sun.position.copy(look).addScaledVector(lightDir, 180);
     this.sun.target.position.copy(look);
     this.sun.color.set(0xfff6eb).lerp(new THREE.Color(0xe9ad82), warm * day);
-    this.sun.intensity = day * 2.55;
+    this.sun.intensity = day * 2.8;
     if (day <= 0.02) {
       this.sun.color.set(0x7f9bd6);
       this.sun.intensity = 1.1;
     }
-    this.hemi.intensity = 0.68 + day * 0.18;
+    this.hemi.intensity = 0.78 + day * 0.2;
     this.hemi.color.set(0x8792a0).lerp(new THREE.Color(0xd9e2e8), day);
-    this.scene.environmentIntensity = 0.42 + day * 0.22;
-    this.renderer.toneMappingExposure = 0.96 + day * 0.08;
+    this.scene.environmentIntensity = 0.5 + day * 0.24;
+    this.renderer.toneMappingExposure = 1.02 + day * 0.06;
     const fog = (this.scene.fog as THREE.Fog).color;
-    fog.set(0x101a2e).lerp(new THREE.Color(0xcbd2d8), day).lerp(new THREE.Color(0xd5ad91), warm * day * 0.6);
+    fog.set(0x101a2e).lerp(new THREE.Color(0xb7c5d2), day).lerp(new THREE.Color(0xc58b70), warm * day * 0.55);
     this.sky.visible = day > 0.02;
     this.scene.background = this.sky.visible ? null : new THREE.Color(0x0b1326);
     setNightFactor(1 - THREE.MathUtils.clamp((elevation - 2) / 14, 0, 1));

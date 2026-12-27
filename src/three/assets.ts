@@ -13,7 +13,7 @@ const activeActions = new WeakMap<THREE.Group, Map<string, THREE.AnimationAction
 
 const naturalTextures = new WeakMap<THREE.Texture, THREE.Texture>();
 
-function naturalizeTexture(texture: THREE.Texture, saturation = 0.82) {
+function naturalizeTexture(texture: THREE.Texture, saturation = 0.94) {
   const cached = naturalTextures.get(texture);
   if (cached) return cached;
   try {
@@ -76,7 +76,7 @@ function source(url: string): Promise<LoadedGLTF> {
             const hsl = { h: 0, s: 0, l: 0 };
             material.color.getHSL(hsl);
             // Natural color grading: avoid the artificial saturation boost that made imported assets look toy-like.
-            material.color.setHSL(hsl.h, Math.min(1, hsl.s * 0.84), THREE.MathUtils.clamp(hsl.l * 0.96, 0, 1));
+            material.color.setHSL(hsl.h, Math.min(1, hsl.s * 0.96), THREE.MathUtils.clamp(hsl.l * 0.99, 0, 1));
             material.needsUpdate = true;
           }
         }
@@ -182,12 +182,12 @@ export async function upgradeGroupWithRocketbox(
       const realisticMaterials = sourceMaterials.map((sourceMaterial) => {
         const material = sourceMaterial.clone();
         if (material instanceof THREE.MeshStandardMaterial) {
-          if (material.map) material.map = naturalizeTexture(material.map, 0.82);
+          if (material.map) material.map = naturalizeTexture(material.map, 0.94);
           const hsl = { h: 0, s: 0, l: 0 };
           material.color.getHSL(hsl);
-          material.color.setHSL(hsl.h, hsl.s * 0.78, THREE.MathUtils.clamp(hsl.l * 0.97, 0, 1));
-          material.envMapIntensity = Math.min(Math.max(material.envMapIntensity, 0.28), 0.62);
-          material.roughness = THREE.MathUtils.clamp(material.roughness, 0.68, 0.96);
+          material.color.setHSL(hsl.h, Math.min(1, hsl.s * 0.94), THREE.MathUtils.clamp(hsl.l * 0.99, 0, 1));
+          material.envMapIntensity = Math.min(Math.max(material.envMapIntensity, 0.42), 0.78);
+          material.roughness = THREE.MathUtils.clamp(material.roughness, 0.52, 0.9);
           material.metalness = Math.min(material.metalness, 0.12);
           material.needsUpdate = true;
         }

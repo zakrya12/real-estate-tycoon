@@ -36,11 +36,11 @@ function tex(name: "asphalt" | "grass" | "paving" | "plaster" | "roof" | "wood" 
   if (textures[name]) return textures[name];
   const S = 512;
   const t = {
-    asphalt: () => canvasTex(S, (g, r) => speckle(g, r, S, "#4a4c50", 0.18, 9000), 8),
+    asphalt: () => canvasTex(S, (g, r) => speckle(g, r, S, "#41464b", 0.045, 1800), 8),
     grass: () =>
       canvasTex(S, (g, r) => {
-        speckle(g, r, S, "#5d7f3e", 0.08, 3000);
-        for (let i = 0; i < 5000; i++) {
+        speckle(g, r, S, "#52733d", 0.035, 1500);
+        for (let i = 0; i < 2800; i++) {
           g.strokeStyle = `hsla(${80 + r() * 30},${35 + r() * 25}%,${22 + r() * 25}%,.7)`;
           const x = r() * S, y = r() * S;
           g.beginPath();
@@ -51,7 +51,7 @@ function tex(name: "asphalt" | "grass" | "paving" | "plaster" | "roof" | "wood" 
       }, 7),
     paving: () =>
       canvasTex(S, (g, r) => {
-        speckle(g, r, S, "#bdb6aa", 0.1, 5000);
+        speckle(g, r, S, "#b9b2a6", 0.035, 1600);
         g.strokeStyle = "rgba(60,55,50,.35)";
         g.lineWidth = 2;
         for (let i = 0; i <= S; i += 64) {
@@ -63,7 +63,7 @@ function tex(name: "asphalt" | "grass" | "paving" | "plaster" | "roof" | "wood" 
           g.stroke();
         }
       }, 4),
-    plaster: () => canvasTex(S, (g, r) => speckle(g, r, S, "#f4f4f4", 0.07, 7000), 4),
+    plaster: () => canvasTex(S, (g, r) => speckle(g, r, S, "#e9e4d9", 0.025, 1300), 4),
     roof: () =>
       canvasTex(S, (g, r) => {
         g.fillStyle = "#8f3f2b";
@@ -87,16 +87,16 @@ function tex(name: "asphalt" | "grass" | "paving" | "plaster" | "roof" | "wood" 
           }
         }
       }, 1.6),
-    soil: () => canvasTex(S, (g, r) => speckle(g, r, S, "#a7825a", 0.22, 9000), 6),
+    soil: () => canvasTex(S, (g, r) => speckle(g, r, S, "#98744e", 0.05, 2200), 6),
     stone: () =>
       canvasTex(S, (g, r) => {
-        g.fillStyle = "#8d7b66";
+        g.fillStyle = "#81715f";
         g.fillRect(0, 0, S, S);
         for (let y = 0; y < S; y += 32) {
           let x = -r() * 40;
           while (x < S) {
             const w = 30 + r() * 45;
-            g.fillStyle = `hsl(33,${20 + r() * 15}%,${60 + r() * 20}%)`;
+            g.fillStyle = `hsl(32,${18 + r() * 12}%,${48 + r() * 16}%)`;
             g.fillRect(x + 1.5, y + 1.5, w - 3, 29);
             x += w;
           }
