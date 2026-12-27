@@ -561,7 +561,8 @@ export class World {
     };
     if (!this.interior) this.city.colliders.forEach(test);
     this.visuals.forEach((v, id) => { if (id !== this.interior?.lotId) v.colliders.forEach(test); });
-    // Give the player a little breathing room at the city perimeter instead of an abrupt invisible wall.\n    const lim = HALF + 30;
+    // Give the player a little breathing room at the city perimeter instead of an abrupt invisible wall.
+    const lim = HALF + 30;
     pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim);
     pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
     return hit;
