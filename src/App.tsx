@@ -189,6 +189,19 @@ export default function App() {
             </div>
           </header>
 
+
+          {state.inJailUntilDay > state.day && (
+            <div className="pointer-events-auto absolute inset-x-0 bottom-0 top-20 z-40 flex items-center justify-center bg-slate-950/80 p-5 backdrop-blur-sm">
+              <div className="w-full max-w-sm rounded-3xl border border-rose-400/30 bg-slate-950 p-6 text-center text-white shadow-2xl">
+                <div className="text-5xl">🚔</div>
+                <h2 className="mt-3 text-2xl font-black text-rose-200">تم توقيفك بسبب تعثر القرض</h2>
+                <p className="mt-2 text-sm text-slate-300">أنت الآن في السجن داخل اللعبة. تنتهي العقوبة بعد مرور الأيام المحددة.</p>
+                <p className="mt-4 text-3xl font-black tabular-nums text-amber-300">{state.inJailUntilDay - state.day}</p>
+                <p className="text-xs text-slate-400">يوم متبقٍ • استخدم أزرار سرعة الوقت بالأعلى لانتظار انتهاء العقوبة.</p>
+              </div>
+            </div>
+          )}
+
           {/* side menu */}
           <nav className={`pointer-events-auto absolute left-2 top-28 flex flex-col gap-2 sm:top-20 ${open ? "max-sm:hidden" : ""}`}>
             {TABS.map(([k, icon, label]) => (
