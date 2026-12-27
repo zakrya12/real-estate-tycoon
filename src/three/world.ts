@@ -363,7 +363,7 @@ export class World {
     this.interior = null;
     this.player.group.position.copy(inside.exit);
     this.heading = inside.facing + Math.PI;
-    this.yaw = inside.facing + Math.PI;
+    this.yaw = inside.facing;
     this.pitch = 0.2;
     this.dist = 9;
     this.updateNear();
