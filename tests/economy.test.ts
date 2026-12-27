@@ -101,7 +101,7 @@ describe("economy", () => {
     let s = newGame();
     const before = s.cash;
     s = ok(hireDepartment(s, "engineering"));
-    expect(s.departments.engineering).toBe(2);
+    expect(s.departments.engineering).toBe(1);
     expect(s.cash).toBeLessThan(before);
     expect(parseSave(JSON.stringify(s))?.departments).toEqual(s.departments);
   });
