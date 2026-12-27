@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { EQUIPMENT, LOTS, MAX_WORKERS, UPGRADES, WORKER_HIRE, WORKER_WAGE, ZONE_LEVEL, type EquipmentId, type UpgradeId } from "../game/data";
 import {
-  MISSIONS, buildSpeed, buyEquipment, claimMission, hire, landPrice, level, loanLimit, money, netWorth, repayLoan,
-  sellEquipment, takeLoan, upgrade, type GameState, type Result,
+  BRANCHES, DEPARTMENTS, MISSIONS, buildSpeed, buyEquipment, claimMission, hire, hireDepartment, openBranch, landPrice, level, loanLimit, money, netWorth, repayLoan,
+  sellEquipment, takeLoan, upgrade, type DepartmentId, type GameState, type Result,
 } from "../game/economy";
 import { apply } from "../game/store";
 import { cn } from "../utils/cn";
 import { Bar, Button, Panel, Row } from "./common";
 
-export type CompanyTab = "projects" | "company" | "equipment" | "missions";
+export type CompanyTab = "projects" | "company" | "equipment" | "missions" | "empire";
 export const TABS: [CompanyTab, string, string][] = [
   ["projects", "🏘️", "العقارات"],
   ["company", "🏢", "الشركة"],
   ["equipment", "🚜", "المعدات"],
   ["missions", "🎯", "المهام"],
+  ["empire", "🌍", "التوسع"],
 ];
 
 const STATUS = { owned: "أرض فارغة", building: "قيد البناء", ready: "جاهز", listed: "معروض للبيع", rented: "مؤجّر", sold: "مُباع" };
@@ -32,7 +33,7 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
 
   return (
     <Panel title={TABS.find((t) => t[0] === tab)![2]} onClose={onClose}>
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-5 gap-1">
         {TABS.map(([k, icon, name]) => (
           <Button key={k} variant={tab === k ? "primary" : "default"} onClick={() => onTab(k)} className="px-1 text-xs">{icon} {name}</Button>
         ))}
@@ -114,6 +115,57 @@ export default function CompanyPanel({ tab, state, onClose, onToast, onSelectLot
               <p key={i} className={cn("text-xs leading-6", l.kind === "bad" ? "text-rose-300" : "text-slate-300")}>يوم {l.day}: {l.text}</p>
             ))}
           </div>
+        </>
+      )}
+
+      {tab === "empire" && (
+        <>
+          <div className="rounded-2xl border border-amber-300/20 bg-amber-300/5 p-3">
+            <p className="text-sm font-bold text-amber-200">🌍 إمبراطورية الشركة</p>
+            <p className="mt-1 text-xs text-slate-300">أدر الفروع الدولية وطوّر الأقسام المتخصصة. دخل الفروع ومصاريفها يُحتسب تلقائياً كل يوم داخل اقتصاد اللعبة.</p>
+            <Row label="عدد الفروع" value={state.branches.length} />
+            <Row label="دخل الفروع اليومي" value={money(state.branches.reduce((sum, id) => sum + (BRANCHES[id]?.dailyIncome ?? 0), 0))} tone="good" />
+            <Row label="تكاليف الفروع اليومية" value={money(state.branches.reduce((sum, id) => sum + (BRANCHES[id]?.dailyCost ?? 0), 0))} />
+          </div>
+          <p className="text-sm font-bold text-white">🏙️ شبكة الفروع</p>
+          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-3">
+            <div className="flex items-center justify-between"><b>🇸🇦 المقر الرئيسي — الرياض</b><span className="text-xs text-emerald-300">نشط</span></div>
+            <p className="mt-1 text-xs text-slate-400">المركز الإداري للشركة وإدارة جميع المشاريع.</p>
+          </div>
+          {Object.entries(BRANCHES).map(([id, b]) => {
+            const owned = state.branches.includes(id);
+            const locked = level(state.xp) < b.requiredLevel;
+            return (
+              <div key={id} className="rounded-2xl bg-white/5 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <b className="text-sm">{id === "dubai" ? "🇦🇪" : id === "london" ? "🇬🇧" : "🇺🇸"} {b.name}</b>
+                  <span className={owned ? "text-xs text-emerald-300" : "text-xs text-amber-300"}>{owned ? "مفتوح" : locked ? `مستوى ${b.requiredLevel}` : money(b.cost)}</span>
+                </div>
+                <p className="mt-1 text-xs text-slate-400">{b.country} • دخل {money(b.dailyIncome)}/يوم • تشغيل {money(b.dailyCost)}/يوم</p>
+                {!owned && <Button className="mt-2 w-full" disabled={locked || state.cash < b.cost} onClick={() => run(openBranch(state, id))}>{locked ? "ارفع مستوى الشركة لفتح الفرع" : `افتتاح الفرع • ${money(b.cost)}`}</Button>}
+              </div>
+            );
+          })}
+          <p className="mt-2 text-sm font-bold text-white">👥 الأقسام المتخصصة</p>
+          <p className="text-xs text-slate-400">كل ترقية تزيد كفاءة الشركة، وتضيف راتباً يومياً للقسم.</p>
+          {(Object.keys(DEPARTMENTS) as DepartmentId[]).map((id) => {
+            const d = DEPARTMENTS[id], lv = state.departments[id];
+            const cost = d.cost * (lv + 1);
+            return (
+              <div key={id} className="rounded-2xl bg-white/5 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <b className="text-sm">{d.icon} {d.name}</b>
+                  <span className="text-xs text-amber-300">المستوى {lv}/{d.max}</span>
+                </div>
+                <p className="mt-1 text-xs text-slate-400">{d.desc}</p>
+                <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
+                  <span>راتب يومي: {money(d.wage * lv)}</span>
+                  <span>{lv >= d.max ? "مكتمل" : money(cost)}</span>
+                </div>
+                <Button className="mt-2 w-full" disabled={lv >= d.max || state.cash < cost} onClick={() => run(hireDepartment(state, id))}>{lv >= d.max ? "وصل للحد الأقصى" : "تطوير القسم"}</Button>
+              </div>
+            );
+          })}
         </>
       )}
 
