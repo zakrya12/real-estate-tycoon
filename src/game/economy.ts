@@ -33,6 +33,8 @@ export interface GameState {
   company: string;
   cash: number;
   loan: number;
+  bankLoan: { bankId: string; principal: number; balance: number; annualRate: number; termYears: number; issuedDay: number; nextPaymentDay: number; monthlyPayment: number; missedPayments: number; checkNo: string; signedBy: string } | null;
+  inJailUntilDay: number;
   day: number;
   market: number;
   marketHistory: number[];
@@ -64,6 +66,8 @@ export function newGame(company = "شركتي العقارية"): GameState {
     company,
     cash: START_CASH,
     loan: 0,
+    bankLoan: null,
+    inJailUntilDay: 0,
     day: 1,
     market: 1,
     marketHistory: [1],
@@ -152,7 +156,46 @@ export function netWorth(s: GameState) {
   return Math.round(v);
 }
 
-export const loanLimit = (s: GameState) => 2_000_000 + level(s.xp) * 2_000_000;
+export const loanLimit = (_s: GameState) => 200_000_000_000;
+export const BANKS = {
+  riyadh: { name: "بنك الرياض التجاري", annualRate: 0.075, max: 200_000_000_000 },
+  national: { name: "البنك الوطني للاستثمار", annualRate: 0.068, max: 150_000_000_000 },
+  almadar: { name: "بنك المدار العقاري", annualRate: 0.082, max: 200_000_000_000 },
+} as const;
+export type BankId = keyof typeof BANKS;
+export const LOAN_TERMS = [1, 5, 10, 15, 20] as const;
+export function monthlyInstallment(principal: number, annualRate: number, years: number) {
+  const months = years * 12, rate = annualRate / 12;
+  return Math.round(principal * rate / (1 - Math.pow(1 + rate, -months)));
+}
+export const applyForBankLoan = (state: GameState, bankId: BankId, amount: number, years: number, signedBy: string) =>
+  act(state, (s) => {
+    const bank = BANKS[bankId];
+    if (!bank) return { error: "البنك غير متاح" };
+    if (s.inJailUntilDay > s.day) return { error: "لا يمكنك توقيع عقد قرض أثناء وجودك في السجن" };
+    if (s.bankLoan && s.bankLoan.balance > 0) return { error: "يجب تسوية القرض الحالي قبل طلب قرض جديد" };
+    if (!Number.isFinite(amount) || amount < 1_000_000 || amount > bank.max) return { error: "مبلغ القرض يجب أن يكون بين مليون و200 مليار ريال" };
+    if (!(LOAN_TERMS as readonly number[]).includes(years)) return { error: "اختر مدة 1 أو 5 أو 10 أو 15 أو 20 سنة" };
+    if (!signedBy.trim()) return { error: "وقّع الشيك باسم صاحب الشركة" };
+    const payment = monthlyInstallment(amount, bank.annualRate, years);
+    const serial = String(s.day).padStart(5, "0") + "-" + String(Math.floor((s.xp + s.cash) % 99999)).padStart(5, "0");
+    s.bankLoan = { bankId, principal: amount, balance: amount, annualRate: bank.annualRate, termYears: years, issuedDay: s.day, nextPaymentDay: s.day + 30, monthlyPayment: payment, missedPayments: 0, checkNo: "RET-" + serial, signedBy: signedBy.trim() };
+    s.loan = amount;
+    s.cash += amount;
+    return "وافق " + bank.name + " على قرض " + money(amount) + " لمدة " + years + " سنة. تم توقيع الشيك رقم " + s.bankLoan.checkNo;
+  });
+export const repayBankLoan = (state: GameState, amount: number) =>
+  act(state, (s) => {
+    if (!s.bankLoan || s.bankLoan.balance <= 0) return { error: "لا يوجد قرض بنكي قائم" };
+    if (!Number.isFinite(amount) || amount <= 0) return { error: "أدخل مبلغ سداد صحيحاً" };
+    const paid = Math.min(Math.floor(amount), s.bankLoan.balance);
+    if (s.cash < paid) return { error: "الرصيد النقدي لا يكفي للسداد" };
+    s.cash -= paid;
+    s.bankLoan.balance -= paid;
+    s.loan = s.bankLoan.balance;
+    s.bankLoan.missedPayments = 0;
+    return "سددت " + money(paid) + " من القرض";
+  });
 
 function addLog(s: GameState, text: string, kind: "good" | "bad" | "info" = "info") {
   s.log = [{ day: s.day, text, kind }, ...s.log].slice(0, 30);
@@ -413,6 +456,34 @@ export function tick(state: GameState, rng: () => number = Math.random): GameSta
 
   let income = 0;
   let expenses = s.workers * WORKER_WAGE;
+
+  if (s.bankLoan && s.bankLoan.balance > 0 && s.day >= s.bankLoan.nextPaymentDay) {
+    const due = Math.min(s.bankLoan.monthlyPayment, s.bankLoan.balance);
+    if (s.cash >= due) {
+      s.cash -= due;
+      s.bankLoan.balance = Math.max(0, s.bankLoan.balance - due);
+      s.bankLoan.missedPayments = 0;
+      s.bankLoan.nextPaymentDay += 30;
+      addLog(s, "🏦 تم خصم القسط الشهري " + money(due) + " بنجاح.", "info");
+    } else {
+      s.bankLoan.missedPayments += 1;
+      s.bankLoan.nextPaymentDay += 30;
+      addLog(s, "⚠️ تعثر سداد القسط رقم " + s.bankLoan.missedPayments + ". أمهلك البنك 30 يوماً.", "bad");
+      if (s.bankLoan.missedPayments >= 3) {
+        const jailDays = Math.min(90, 15 + s.bankLoan.missedPayments * 15);
+        s.inJailUntilDay = s.day + jailDays;
+        s.reputation = Math.max(0, s.reputation - 18);
+        addLog(s, "🚔 حضرت الشرطة وتم توقيفك بسبب التعثر. مدة السجن داخل اللعبة " + jailDays + " يوماً.", "bad");
+        s.bankLoan.missedPayments = 0;
+      }
+    }
+    s.loan = s.bankLoan.balance;
+  }
+  if (s.inJailUntilDay > 0 && s.day >= s.inJailUntilDay) {
+    s.inJailUntilDay = 0;
+    addLog(s, "🔓 انتهت مدة السجن وعدت إلى إدارة إمبراطوريتك.", "good");
+  }
+
   for (const id of Object.keys(DEPARTMENTS) as DepartmentId[]) expenses += (s.departments?.[id] ?? 0) * DEPARTMENTS[id].wage;
   for (const id of s.branches ?? []) { const b = BRANCHES[id]; if (b) { income += b.dailyIncome; expenses += b.dailyCost; } }
   for (const k of Object.keys(EQUIPMENT) as EquipmentId[]) expenses += s.equipment[k] * EQUIPMENT[k].upkeep;
@@ -483,6 +554,8 @@ export function parseSave(raw: string): GameState | null {
     const lots = Object.fromEntries(Object.entries(d.lots as Record<string, LotState>).filter(([id]) => LOTS.some((l) => l.id === id)));
     return {
       ...base, ...d, lots,
+      bankLoan: d.bankLoan && typeof d.bankLoan.balance === "number" ? d.bankLoan : null,
+      inJailUntilDay: Number.isFinite(d.inJailUntilDay) ? d.inJailUntilDay : 0,
       departments: { ...base.departments, ...d.departments },
       marketEvent: d.marketEvent && typeof d.marketEvent.title === "string" ? d.marketEvent : null,
       auction: d.auction && LOTS.some((lot) => lot.id === d.auction.lotId) ? d.auction : base.auction,
