@@ -210,7 +210,7 @@ export default function App() {
           )}
 
           {!open && near && (
-            <div className="absolute inset-x-0 bottom-44 flex justify-center sm:bottom-10">
+            <div className="absolute inset-x-0 bottom-44 flex flex-wrap justify-center gap-2 px-3 sm:bottom-10">
               <Button variant="primary" className="pointer-events-auto shadow-2xl" onClick={() => (near.type === "lot" ? setOpen({ type: "lot", id: near.id }) : world.toggleCar())}>
                 {near.type === "lot" ? `E • ${lotById(near.id).name}` : "F • قيادة السيارة"}
               </Button>
