@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 type Fit = { height?: number; width?: number; depth?: number };
 type LoadedGLTF = { scene: THREE.Group; animations: THREE.AnimationClip[] };
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<LoadedGLTF>>();
 const mixers = new Set<THREE.AnimationMixer>();
 const activeActions = new WeakMap<THREE.Group, Map<string, THREE.AnimationAction>>();
@@ -12,7 +14,7 @@ const activeActions = new WeakMap<THREE.Group, Map<string, THREE.AnimationAction
 function source(url: string): Promise<LoadedGLTF> {
   let pending = cache.get(url);
   if (!pending) {
-    pending = loader.loadAsync(url).then((gltf) => {
+    pending = MeshoptDecoder.ready.then(() => loader.loadAsync(url)).then((gltf) => {
       gltf.scene.traverse((node) => {
         if (!(node instanceof THREE.Mesh)) return;
         node.castShadow = true;
@@ -102,6 +104,59 @@ export async function upgradeGroupWithGLB(target: THREE.Group, url: string, fit:
     return true;
   } catch (error) {
     console.warn("Optional GLB failed; keeping built-in fallback.", url, error);
+    return false;
+  }
+}
+
+export async function upgradeGroupWithRocketbox(
+  target: THREE.Group,
+  avatarId: string,
+  role: "player" | "pedestrian" | "worker" = "pedestrian",
+) {
+  const gender = avatarId.startsWith("Female_") ? "female" : "male";
+  try {
+    const [loaded, animationSet] = await Promise.all([
+      source(`/3d-assets/rocketbox/${avatarId}.low.glb`),
+      source(`/3d-assets/rocketbox-animations/rocketbox-anims-${gender}.glb`),
+    ]);
+    if (target.userData.assetUpgradeCancelled) return false;
+    if (!loaded.scene || !animationSet.animations.length) {
+      throw new Error(`Rocketbox avatar or animation clips missing: ${avatarId}`);
+    }
+    const model = cloneSkeleton(loaded.scene) as THREE.Group;
+    fitModel(model, { height: role === "player" ? 1.78 : 1.74 });
+    model.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      node.castShadow = true;
+      node.receiveShadow = true;
+      node.frustumCulled = true;
+      if (node.material instanceof THREE.MeshStandardMaterial) {
+        node.material.envMapIntensity = Math.max(node.material.envMapIntensity, 0.65);
+        node.material.roughness = THREE.MathUtils.clamp(node.material.roughness, 0.42, 0.92);
+      }
+    });
+    target.add(model);
+    for (const child of target.children) if (child !== model) child.visible = false;
+    const mixer = new THREE.AnimationMixer(model);
+    mixers.add(mixer);
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const clip of animationSet.animations) {
+      const key = clip.name.toLowerCase();
+      actions.set(key, mixer.clipAction(clip));
+    }
+    activeActions.set(target, actions);
+    target.userData.assetMixer = mixer;
+    target.userData.loadedAsset = `rocketbox:${avatarId}`;
+    const initial = [...actions.keys()].find((key) => /idle/.test(key))
+      ?? actions.keys().next().value;
+    if (initial) {
+      actions.get(initial)!.reset().setLoop(THREE.LoopRepeat, Infinity).play();
+      actions.get(initial)!.setEffectiveTimeScale(0.72);
+    }
+    target.userData.assetMotion = initial;
+    return true;
+  } catch (error) {
+    console.warn("Rocketbox avatar failed; keeping procedural fallback.", avatarId, error);
     return false;
   }
 }
