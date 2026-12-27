@@ -21,7 +21,12 @@ function source(url: string): Promise<LoadedGLTF> {
         const materials = Array.isArray(node.material) ? node.material : [node.material];
         for (const material of materials) {
           if (material instanceof THREE.MeshStandardMaterial) {
-            material.envMapIntensity = Math.max(material.envMapIntensity, 0.8);
+            // Keep downloaded character/building assets readable under the bright outdoor sky.
+            material.envMapIntensity = Math.min(Math.max(material.envMapIntensity, 0.45), 1.0);
+            material.roughness = Math.max(material.roughness, 0.38);
+            const hsl = { h: 0, s: 0, l: 0 };
+            material.color.getHSL(hsl);
+            material.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.18), THREE.MathUtils.clamp(hsl.l * 0.92, 0, 1));
             material.needsUpdate = true;
           }
         }
@@ -110,6 +115,11 @@ export async function upgradeGroupWithAnimatedGLB(
   try {
     const loaded = await source(url);
     if (target.userData.assetUpgradeCancelled) return false;
+    // A static GLB must never replace the articulated procedural fallback.
+    if (!loaded.animations.length) {
+      console.warn("Animated character asset has no animation clips; keeping procedural character.", url);
+      return false;
+    }
     const model = cloneSkeleton(loaded.scene) as THREE.Group;
     fitModel(model, fit);
     if (role === "worker") addWorkerSafetyGear(model);
@@ -125,8 +135,14 @@ export async function upgradeGroupWithAnimatedGLB(
     activeActions.set(target, actions);
     target.userData.assetMixer = mixer;
     target.userData.loadedAsset = url;
-    const initial = [...actions.keys()].find((key) => /idle|stand|walk/.test(key)) ?? actions.keys().next().value;
-    if (initial) actions.get(initial)!.play();
+    const initial = [...actions.keys()].find((key) => /idle|stand/.test(key))
+      ?? [...actions.keys()].find((key) => /walk|jog|run/.test(key))
+      ?? actions.keys().next().value;
+    if (initial) {
+      const action = actions.get(initial)!;
+      action.reset().setLoop(THREE.LoopRepeat, Infinity).play();
+      action.setEffectiveTimeScale(/idle|stand/.test(initial) ? 0.35 : 1);
+    }
     target.userData.assetMotion = initial;
     return true;
   } catch (error) {
@@ -139,18 +155,22 @@ export function setAnimatedMotion(target: THREE.Group, motion: "idle" | "walk" |
   const actions = activeActions.get(target);
   if (!actions?.size) return;
   const terms = motion === "work" ? /work|carry|chop|idle/ : motion === "idle" ? /idle|stand/ : motion === "run" ? /run|sprint/ : /walk|jog/;
-  const nextKey = [...actions.keys()].find((key) => terms.test(key));
-  if (!nextKey) {
-    if (target.userData.assetMotion === "__idle__") return;
-    actions.forEach((action) => action.stop());
-    target.userData.assetMotion = "__idle__";
+  // Many free humanoid GLBs contain a single clip named "mixamo.com" rather
+  // than separate Idle/Walk/Run clips. Keep that clip alive instead of stopping
+  // the whole character every frame when a semantic clip name is unavailable.
+  const namedKey = [...actions.keys()].find((key) => terms.test(key));
+  const currentKey = String(target.userData.assetMotion ?? "");
+  const nextKey = namedKey ?? (actions.has(currentKey) ? currentKey : actions.keys().next().value);
+  if (!nextKey) return;
+  const next = actions.get(nextKey)!;
+  const speed = motion === "idle" ? 0.28 : motion === "run" ? 1.22 : motion === "work" ? 0.68 : 1;
+  if (currentKey === nextKey) {
+    next.setEffectiveTimeScale(speed);
     return;
   }
-  if (target.userData.assetMotion === nextKey) return;
-  const next = actions.get(nextKey)!;
-  const current = actions.get(String(target.userData.assetMotion));
-  next.reset().fadeIn(0.18).play();
-  current?.fadeOut(0.18);
+  const current = actions.get(currentKey);
+  next.reset().setLoop(THREE.LoopRepeat, Infinity).setEffectiveTimeScale(speed).fadeIn(0.22).play();
+  current?.fadeOut(0.22);
   target.userData.assetMotion = nextKey;
 }
 
