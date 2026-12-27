@@ -23,6 +23,7 @@ export default function App() {
   const [speed, setSpeed] = useState(1);
   const [low, setLow] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const [time, setTime] = useState<TimeMode>("day");
+  const [weather, setWeather] = useState<"clear" | "rain">("clear");
   const [confirmReset, setConfirmReset] = useState(false);
   const [sound, setSound] = useState(true);
   const [name, setName] = useState(() => getState().company);
@@ -261,6 +262,11 @@ export default function App() {
               </div>
               <p className="text-sm text-slate-400">الصوت والمؤثرات</p>
               <Button className="w-full" variant={sound ? "primary" : "default"} onClick={() => { const next = !sound; setSound(next); setSoundEnabled(next); }}>{sound ? "🔊 المؤثرات الصوتية مفعلة" : "🔇 المؤثرات الصوتية متوقفة"}</Button>
+              <p className="text-sm text-slate-400">الطقس الديناميكي</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant={weather === "clear" ? "primary" : "default"} onClick={() => { setWeather("clear"); world.setWeather("clear"); }}>☀️ صحو</Button>
+                <Button variant={weather === "rain" ? "primary" : "default"} onClick={() => { setWeather("rain"); world.setWeather("rain"); }}>🌧️ أمطار</Button>
+              </div>
               <p className="text-sm text-slate-400">وقت اليوم</p>
               <div className="grid grid-cols-4 gap-2">
                 {([["auto", "دورة"], ["day", "نهار"], ["sunset", "غروب"], ["night", "ليل"]] as [TimeMode, string][]).map(([v, n]) => (
