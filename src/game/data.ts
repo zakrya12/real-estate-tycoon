@@ -1,7 +1,7 @@
 export type Zone = "villa" | "tower" | "hotel";
 export type Style = "modern" | "classic" | "mediterranean";
 export type Quality = "standard" | "luxury" | "elite";
-export type FeatureId = "pool" | "garden" | "parking" | "solar" | "smart";
+export type FeatureId = "pool" | "garden" | "parking" | "solar" | "smart" | "gym" | "cinema" | "spa" | "restaurant" | "rooftop" | "security" | "evcharger" | "elevator";
 
 export interface Design {
   style: Style;
@@ -27,6 +27,14 @@ export const FEATURES: Record<FeatureId, { name: string; icon: string; cost: num
   parking: { name: "مواقف مظللة", icon: "🅿️", cost: 0.04, value: 0.055 },
   solar: { name: "طاقة شمسية", icon: "☀️", cost: 0.05, value: 0.065 },
   smart: { name: "منزل ذكي", icon: "📱", cost: 0.06, value: 0.09 },
+  gym: { name: "نادي رياضي", icon: "🏋️", cost: 0.085, value: 0.12 },
+  cinema: { name: "سينما منزلية", icon: "🎬", cost: 0.075, value: 0.105 },
+  spa: { name: "سبا وساونا", icon: "🧖", cost: 0.09, value: 0.13 },
+  restaurant: { name: "مطعم فاخر", icon: "🍽️", cost: 0.11, value: 0.16 },
+  rooftop: { name: "سطح ترفيهي", icon: "🌇", cost: 0.08, value: 0.115 },
+  security: { name: "أمن ومراقبة", icon: "🛡️", cost: 0.045, value: 0.075 },
+  evcharger: { name: "شواحن سيارات كهربائية", icon: "🔌", cost: 0.055, value: 0.08 },
+  elevator: { name: "مصاعد ذكية", icon: "🛗", cost: 0.12, value: 0.17 },
 };
 
 export const FLOOR_RANGE: Record<Zone, [number, number, number]> = {
