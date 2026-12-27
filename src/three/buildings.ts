@@ -218,6 +218,24 @@ export function villa(b: Builder, lw: number, ld: number, d: Design) {
       b.add(mat.lamp(), new THREE.SphereGeometry(0.16, 8, 8), x, 1.28, 9);
     }
   }
+  if (has("security")) {
+    for (const x of [-tw / 2 + 0.5, tw / 2 - 0.5]) {
+      b.cyl(frameMat(), 0.055, 0.075, 2.8, x, 0, fz + fp.d / 2 + 1.1, 8);
+      b.box(mat.color(0x263746, 0.3, 0.6), 0.28, 0.18, 0.42, x, 2.7, fz + fp.d / 2 + 1.1);
+      b.add(mat.lamp(), new THREE.SphereGeometry(0.07, 8, 8), x, 2.62, fz + fp.d / 2 + 1.3);
+    }
+  }
+  if (has("evcharger")) {
+    b.box(mat.color(0x243c48, 0.35, 0.5), 0.42, 1.35, 0.28, 10.4, 0.15, 1.2);
+    b.box(mat.lamp(), 0.24, 0.12, 0.04, 10.4, 1.22, 1.36);
+    b.beam(mat.color(0x252b31), V(10.2, 1.25, 1.2), V(9.5, 0.75, 0.6), 0.045);
+  }
+  if (has("rooftop")) {
+    const y = top + 0.35;
+    for (const x of [-4.2, 4.2]) for (const z of [fz - 5.5, fz + 0.2]) b.cyl(frameMat(), 0.09, 0.09, 2.5, x, y, z, 8);
+    b.box(mat.wood(), 9, 0.16, 6.4, 0, y + 2.4, fz - 2.7);
+    for (const x of [-2.8, 0, 2.8]) b.box(mat.color(0xe7dfd1), 2.1, 0.65, 0.8, x, y, fz - 1.4);
+  }
 }
 
 export function tower(b: Builder, lw: number, ld: number, d: Design, detail = true) {
@@ -289,6 +307,34 @@ export function tower(b: Builder, lw: number, ld: number, d: Design, detail = tr
   if (d.features.includes("smart")) for (const x of [-5, 5]) {
     b.cyl(frameMat(), 0.1, 0.1, 2.2, x, 0, 9, 8);
     b.box(mat.lamp(), 0.7, 1, 0.12, x, 1.4, 9);
+  }
+  if (d.features.includes("gym") || d.features.includes("spa") || d.features.includes("restaurant")) {
+    const amenity = mat.glass(0x8eb4c8);
+    const baseZ = d.features.includes("restaurant") ? 16 : 10;
+    b.box(amenity, 10, 2.8, 5.5, 0, 0.18, baseZ);
+    b.box(mat.color(0xc49a54, 0.4, 0.5), 10.4, 0.16, 5.9, 0, 3, baseZ);
+    for (const x of [-4, 4]) b.cyl(frameMat(), 0.12, 0.12, 3, x, 0, baseZ, 10);
+  }
+  if (d.features.includes("rooftop")) {
+    b.box(mat.wood(), 12, 0.16, 8, 0, 0.3, 20);
+    for (const x of [-5, 5]) for (const z of [17, 23]) b.cyl(frameMat(), 0.1, 0.1, 2.5, x, 0.35, z, 8);
+    b.box(mat.color(0xf0e8da), 8, 0.55, 1.1, 0, 0.35, 17);
+  }
+  if (d.features.includes("elevator")) {
+    b.box(mat.color(0x263b4a, 0.25, 0.65), 2.1, top + 5, 2.1, fp.w / 2 + 1.2, (top + 5) / 2, fz - 2);
+    for (let y = 6; y < top + 4; y += 3.5) b.box(mat.color(0xb8d5e3, 0.2, 0.7), 2.15, 0.12, 2.15, fp.w / 2 + 1.2, y, fz - 2);
+  }
+  if (d.features.includes("security")) {
+    for (const x of [-fp.w / 2 - 1.2, fp.w / 2 + 1.2]) {
+      b.cyl(frameMat(), 0.06, 0.08, 3.4, x, 0, 18, 8);
+      b.box(mat.color(0x263746), 0.3, 0.2, 0.4, x, 3.35, 18);
+    }
+  }
+  if (d.features.includes("evcharger")) {
+    for (const x of [-5, 0, 5]) {
+      b.box(mat.color(0x243c48), 0.38, 1.25, 0.3, x, 0.2, 24);
+      b.box(mat.lamp(), 0.2, 0.1, 0.04, x, 1.25, 24.17);
+    }
   }
 }
 
@@ -380,6 +426,34 @@ export function hotel(b: Builder, lw: number, ld: number, d: Design) {
     for (let x = 5.5; x <= 12; x += 2.4) b.box(mat.color(0xffffff), 0.1, 0.02, 5, x, 0.18, 8);
   }
   if (d.features.includes("smart")) for (const x of [-7, 7]) b.box(mat.lamp(), 0.5, 1.8, 0.12, x, 0.1, 9);
+  if (d.features.includes("gym") || d.features.includes("spa") || d.features.includes("restaurant")) {
+    const amenityMat = mat.glass(0x9bb8c7);
+    const z = d.features.includes("restaurant") ? 15 : 9;
+    b.box(amenityMat, 11, 3.1, 6, 18, 0.18, z);
+    b.box(trim, 11.5, 0.18, 6.5, 18, 3.25, z);
+    for (const x of [13, 18, 23]) b.cyl(frameMat(), 0.1, 0.1, 3.1, x, 0, z, 8);
+  }
+  if (d.features.includes("rooftop")) {
+    b.box(mat.wood(), 15, 0.18, 7, 0, 0.25, 9);
+    for (const x of [-6, 6]) for (const z of [6, 12]) b.cyl(frameMat(), 0.1, 0.1, 2.8, x, 0.3, z, 8);
+    b.box(mat.color(0xe9e1d5), 10, 0.55, 1.1, 0, 0.3, 6.5);
+  }
+  if (d.features.includes("elevator")) {
+    b.box(mat.color(0x263b4a, 0.25, 0.65), 2.4, top + 4, 2.4, fp.w / 2 + 1.2, (top + 4) / 2, fz - 1);
+    for (let y = 5; y < top + 3; y += 3.3) b.box(mat.color(0xb8d5e3, 0.2, 0.7), 2.45, 0.12, 2.45, fp.w / 2 + 1.2, y, fz - 1);
+  }
+  if (d.features.includes("security")) {
+    for (const x of [-fp.w / 2 + 1, fp.w / 2 - 1]) {
+      b.cyl(frameMat(), 0.06, 0.08, 3.2, x, 0, pz + 1, 8);
+      b.box(mat.color(0x263746), 0.3, 0.2, 0.4, x, 3.2, pz + 1);
+    }
+  }
+  if (d.features.includes("evcharger")) {
+    for (const x of [5.5, 8, 10.5]) {
+      b.box(mat.color(0x243c48), 0.38, 1.25, 0.3, x, 0.2, 12);
+      b.box(mat.lamp(), 0.2, 0.1, 0.04, x, 1.25, 12.17);
+    }
+  }
 }
 
 export function hotelSignHeight(floors: number) {
