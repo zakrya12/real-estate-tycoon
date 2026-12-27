@@ -45,8 +45,8 @@ export class World {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(58, 1, 0.3, 5000);
-  private sun = new THREE.DirectionalLight(0xffffff, 3);
-  private hemi = new THREE.HemisphereLight(0xcfe3ff, 0x8a7052, 0.8);
+  private sun = new THREE.DirectionalLight(0xffffff, 2.5);
+  private hemi = new THREE.HemisphereLight(0xd9e2e8, 0x786b5c, 0.72);
   private sky = new Sky();
   private pmrem: THREE.PMREMGenerator;
   private envTarget: THREE.WebGLRenderTarget | null = null;
@@ -89,7 +89,7 @@ export class World {
   constructor(private container: HTMLElement, private events: WorldEvents, low: boolean) {
     this.renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.02;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.setQuality(low);
     container.appendChild(this.renderer.domElement);
@@ -98,8 +98,8 @@ export class World {
 
     this.sky.scale.setScalar(2000);
     const u = this.sky.material.uniforms;
-    u.turbidity.value = 4;
-    u.rayleigh.value = 1.4;
+    u.turbidity.value = 5.5;
+    u.rayleigh.value = 1.15;
     u.mieCoefficient.value = 0.004;
     u.mieDirectionalG.value = 0.85;
     this.scene.add(this.sky);
@@ -226,13 +226,13 @@ export class World {
       "Sports_Male_01", "Sports_Female_01", "Security_Male_01", "Delivery_Male_01",
       "Gardener_Male_01", "Chef_Male_01", "Male_Adult_08", "Female_Adult_08",
     ];
-    const shirts = [0xffffff, 0x2e6f95, 0xa23e48, 0x3d7a4a, 0xf0ead6, 0x54457f, 0xd98e32];
+    const shirts = [0xe2ded4, 0x344b5b, 0x66514a, 0x59634f, 0xc5b9a4, 0x4b4d55, 0x8a6a4d];
     for (let n = 0; n < count; n++) {
       const thobe = n % 3 === 0;
       const p = person(
         thobe
-          ? { shirt: 0xf6f4ee, pants: 0xf6f4ee, outfit: "thobe", hair: n % 2 ? 0xffffff : 0xb8292f }
-          : { shirt: shirts[n % shirts.length], pants: n % 2 ? 0x2b3140 : 0x6b5d4b, skin: [0xc99070, 0x8d5a3b, 0xe0ac8a][n % 3] },
+          ? { shirt: 0xe9e5dc, pants: 0xe9e5dc, outfit: "thobe", hair: 0x292521 }
+          : { shirt: shirts[n % shirts.length], pants: n % 2 ? 0x2b3140 : 0x6b5d4b, skin: [0xb98768, 0x8a624b, 0xd2a07f][n % 3] },
       );
       const i = (n * 7) % 4, j = (n * 5 + Math.floor(n / 4)) % 4;
       this.scene.add(p.group);
@@ -324,7 +324,7 @@ export class World {
         }
         const n = Math.max(1, Math.min(lot.zone === "villa" ? 2 : 2, Math.round(state.workers / 3)));
         for (let k = 0; k < n; k++) {
-          const p = person({ shirt: k % 2 ? 0x3b5d7a : 0x55606b, pants: 0x34383e, outfit: "worker", skin: [0xc99070, 0x8d5a3b][k % 2] });
+          const p = person({ shirt: k % 2 ? 0x425665 : 0x555b5d, pants: 0x292d31, outfit: "worker", skin: [0xb98768, 0x8a624b][k % 2] });
           void upgradeGroupWithRocketbox(p.group, k % 2 ? "Construction_Female_01" : "Construction_Male_01", "worker");
           this.scene.add(p.group);
           workers.push({ person: p, cx: c.x, cz: c.z, rx: 0, rz: 0, t: (k / n) * Math.PI * 2, speed: 0.12 + (k % 3) * 0.03 });
@@ -712,18 +712,18 @@ export class World {
     const lightDir = day > 0.02 ? dir : new THREE.Vector3(0.3, 0.8, 0.4).normalize();
     this.sun.position.copy(look).addScaledVector(lightDir, 180);
     this.sun.target.position.copy(look);
-    this.sun.color.set(0xfff4e2).lerp(new THREE.Color(0xff9348), warm * day);
-    this.sun.intensity = day * 3.6;
+    this.sun.color.set(0xfff6eb).lerp(new THREE.Color(0xe9ad82), warm * day);
+    this.sun.intensity = day * 2.55;
     if (day <= 0.02) {
       this.sun.color.set(0x7f9bd6);
       this.sun.intensity = 1.1;
     }
-    this.hemi.intensity = 1.15 + day * 0.2;
-    this.hemi.color.set(0x7c93c8).lerp(new THREE.Color(0xcfe3ff), day);
-    this.scene.environmentIntensity = 0.62 + day * 0.32;
-    this.renderer.toneMappingExposure = 1.16 + day * 0.12;
+    this.hemi.intensity = 0.68 + day * 0.18;
+    this.hemi.color.set(0x8792a0).lerp(new THREE.Color(0xd9e2e8), day);
+    this.scene.environmentIntensity = 0.42 + day * 0.22;
+    this.renderer.toneMappingExposure = 0.96 + day * 0.08;
     const fog = (this.scene.fog as THREE.Fog).color;
-    fog.set(0x101a2e).lerp(new THREE.Color(0xc4d3e2), day).lerp(new THREE.Color(0xe0a679), warm * day * 0.6);
+    fog.set(0x101a2e).lerp(new THREE.Color(0xcbd2d8), day).lerp(new THREE.Color(0xd5ad91), warm * day * 0.6);
     this.sky.visible = day > 0.02;
     this.scene.background = this.sky.visible ? null : new THREE.Color(0x0b1326);
     setNightFactor(1 - THREE.MathUtils.clamp((elevation - 2) / 14, 0, 1));
