@@ -8,6 +8,7 @@ import { buildingHeight, constructionSite, finishedBuilding, footprint } from ".
 import { person, type Person } from "./characters";
 import { aabb, buildCity, vacantLot, type AABB } from "./city";
 import { setNightFactor } from "./materials";
+import { buildInterior } from "./interior";
 import { bulldozer, car, excavator, mixerTruck, towerCrane, type Vehicle } from "./vehicles";
 
 export type TimeMode = "auto" | "day" | "sunset" | "night";
@@ -72,6 +73,7 @@ export class World {
   private near: Near = null;
   private focus: { lot: LotDef; height: number; angle: number } | null = null;
   private preview: { lotId: string; group: THREE.Group } | null = null;
+  private interior: { lotId: string; group: THREE.Group; exterior: THREE.Group; exit: THREE.Vector3; facing: number } | null = null;
   private state: GameState | null = null;
   private pointers = new Map<number, { x: number; y: number; sx: number; sy: number }>();
   private cleanup: (() => void)[] = [];
@@ -98,7 +100,7 @@ export class World {
     u.mieCoefficient.value = 0.004;
     u.mieDirectionalG.value = 0.85;
     this.scene.add(this.sky);
-    this.scene.fog = new THREE.Fog(0xc9d6e3, 220, 900);
+    this.scene.fog = new THREE.Fog(0xc9d6e3, 380, 1700);
 
     // reflections come from the real sky plus a simple ground plane
     const envSky = new Sky();
@@ -248,26 +250,8 @@ export class World {
       group = building
         ? constructionSite(lot.zone, lot.w, lot.d, ls.design, ls.progress)
         : finishedBuilding(lot.zone, lot.w, lot.d, ls.design);
-      if (!building && lot.zone === "villa") {
-        void upgradeGroupWithGLB(group, "/3d-assets/models/modern-villa.glb", {
-          width: Math.min(fp.w - 2, 24),
-          depth: Math.min(fp.d - 2, 20),
-        });
-      }
-      if (!building && lot.zone === "tower") {
-        void upgradeGroupWithGLB(group, "/3d-assets/models/glass-skyscraper.glb", {
-          width: Math.min(fp.w - 2, 20),
-          depth: Math.min(fp.d - 2, 23),
-          height: buildingHeight(lot.zone, ls.design.floors),
-        });
-      }
-      if (!building && lot.zone === "hotel") {
-        void upgradeGroupWithGLB(group, "/3d-assets/models/hotel.glb", {
-          width: Math.min(fp.w - 2, 34),
-          depth: Math.min(fp.d - 2, 18),
-          height: buildingHeight(lot.zone, ls.design.floors),
-        });
-      }
+      // Keep the detailed procedural facade and all purchased features (pool, garden, parking) visible.
+      // City skyline buildings still use optimized GLB assets; player-owned properties retain their complete design.
       const c = rot(0, fp.z);
       colliders.push(aabb(c.x, c.z, fp.w + 0.4, fp.d + 0.4));
       if (building) {
@@ -337,6 +321,51 @@ export class World {
     const h = height ?? (ls?.design ? buildingHeight(lot.zone, ls.design.floors) : 6);
     const angle = this.focus?.lot.id === lotId ? this.focus.angle : lot.facing + 0.55;
     this.focus = { lot, height: h, angle };
+  }
+
+  get isInside() { return this.interior !== null; }
+
+  enterBuilding(lotId: string) {
+    if (this.interior || this.driving) return false;
+    const lot = LOTS.find((item) => item.id === lotId);
+    const ls = this.state?.lots[lotId];
+    const exterior = this.visuals.get(lotId)?.group;
+    if (!lot || !ls?.design || ls.status === "building" || !exterior) return false;
+    const group = buildInterior(lot.zone, ls.design);
+    group.position.set(lot.x, 0.04, lot.z);
+    group.rotation.y = lot.facing;
+    this.scene.add(group);
+    exterior.visible = false;
+    const fp = footprint(lot.zone);
+    const exitZ = fp.z + fp.d / 2 + 2.2;
+    const exit = new THREE.Vector3(lot.x + Math.sin(lot.facing) * exitZ, 0, lot.z + Math.cos(lot.facing) * exitZ);
+    this.interior = { lotId, group, exterior, exit, facing: lot.facing };
+    this.focus = null;
+    this.overview = false;
+    this.player.group.visible = true;
+    this.player.group.position.set(lot.x, 0, lot.z + 0.2);
+    this.heading = lot.facing + Math.PI;
+    this.yaw = lot.facing + Math.PI;
+    this.pitch = 0.12;
+    this.dist = 7.2;
+    this.near = null;
+    this.events.onNear(null);
+    return true;
+  }
+
+  exitBuilding() {
+    if (!this.interior) return false;
+    const inside = this.interior;
+    inside.exterior.visible = true;
+    this.scene.remove(inside.group);
+    disposeGroup(inside.group);
+    this.interior = null;
+    this.player.group.position.copy(inside.exit);
+    this.heading = inside.facing + Math.PI;
+    this.yaw = inside.facing + Math.PI;
+    this.pitch = 0.2;
+    this.dist = 9;
+    return true;
   }
 
   travelTo(lotId: string) {
@@ -466,8 +495,8 @@ export class World {
       else pos.z = b.z1 + r;
       hit = true;
     };
-    this.city.colliders.forEach(test);
-    this.visuals.forEach((v) => v.colliders.forEach(test));
+    if (!this.interior) this.city.colliders.forEach(test);
+    this.visuals.forEach((v, id) => { if (id !== this.interior?.lotId) v.colliders.forEach(test); });
     const lim = HALF + 18;
     pos.x = THREE.MathUtils.clamp(pos.x, -lim, lim);
     pos.z = THREE.MathUtils.clamp(pos.z, -lim, lim);
@@ -589,6 +618,10 @@ export class World {
 
   private updateNear() {
     let near: Near = null;
+    if (this.interior) {
+      if (this.near !== null) { this.near = null; this.events.onNear(null); }
+      return;
+    }
     if (!this.driving) {
       const p = this.player.group.position;
       if (p.distanceTo(this.playerCar.group.position) < 4) near = { type: "car" };
@@ -691,8 +724,8 @@ export class World {
     this.camera.position.lerp(pos, this.clock < 0.3 ? 1 : k);
     this.camera.lookAt(target);
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = this.overview ? 600 : 220;
-    fog.far = this.overview ? 1800 : 900;
+    fog.near = this.overview ? 850 : 380;
+    fog.far = this.overview ? 2800 : 1700;
   }
 
   private loop = () => {
