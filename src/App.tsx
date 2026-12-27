@@ -204,7 +204,7 @@ export default function App() {
           )}
 
           {/* قائمة الإدارة الجانبية */}
-          <nav aria-label="القائمة الرئيسية" className={`pointer-events-auto absolute right-2 top-24 z-20 flex max-h-[calc(100%-8rem)] flex-col gap-1.5 overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/85 p-2 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 ${menuExpanded ? "w-48" : "w-[60px]"} ${open ? "max-sm:hidden" : ""}`}>
+          <nav aria-label="القائمة الرئيسية" className={`pointer-events-auto absolute right-2 top-24 z-20 flex max-h-[calc(100%-8rem)] flex-col gap-1.5 overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/85 p-2 text-white shadow-2xl backdrop-blur-xl transition-all duration-200 ${menuExpanded ? "w-48" : "w-[60px]"} ${open ? "hidden" : ""}`}>
             <button type="button" onClick={() => setMenuExpanded(v => !v)} aria-label={menuExpanded ? "طي القائمة" : "توسيع القائمة"}
               className="mb-1 flex h-10 items-center justify-center gap-2 rounded-xl border border-amber-300/20 bg-amber-300/10 text-amber-200 hover:bg-amber-300/20">
               <span className="text-lg">{menuExpanded ? "✕" : "☰"}</span>
