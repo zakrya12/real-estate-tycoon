@@ -29,6 +29,14 @@ const check = (cond, msg) => {
 const page = await open({ width: 1280, height: 720 });
 await shot(page, "01-start", 4000);
 
+// Company expansion, auction and specialist departments are accessible.
+await page.getByRole("button", { name: "الشركة" }).first().click();
+await page.getByRole("button", { name: "التوسع" }).last().click();
+check(await page.getByText("شبكة الفروع").isVisible(), "international branch management panel opens");
+await page.getByRole("button", { name: "المزاد" }).last().click();
+check(await page.getByText("مزاد الأراضي الأسبوعي").isVisible(), "land auction panel opens");
+await page.getByTitle("إغلاق").click();
+
 // walking moves the character
 const pos = () => page.evaluate(() => window.__ret.getMapInfo());
 const a = await pos();
@@ -61,6 +69,9 @@ check(previewed, "preview shown when re-opening owned lot");
 await page.getByRole("button", { name: /مسبح/ }).click();
 await page.getByRole("button", { name: /حديقة/ }).click();
 await page.getByRole("button", { name: /مواقف/ }).click();
+for (const amenity of ["نادي رياضي", "سينما منزلية", "سبا وساونا", "مطعم فاخر", "سطح ترفيهي", "أمن ومراقبة", "شواحن سيارات كهربائية", "مصاعد ذكية"]) {
+  await page.getByRole("button", { name: new RegExp(amenity) }).click();
+}
 await shot(page, "03-design-villa");
 await page.getByRole("button", { name: "متوسطي" }).click();
 check((await page.getByRole("button", { name: "متوسطي" }).getAttribute("aria-pressed")) === "true", "selected style is highlighted");
