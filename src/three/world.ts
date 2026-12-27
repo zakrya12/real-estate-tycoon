@@ -565,25 +565,24 @@ export class World {
       if (visible) {
         p.p.animate(p.s * 2.6, 0.75);
         setAnimatedMotion(p.p.group, "walk");
-        p.p.group.position.y += 0.04;
       }
     }
     this.visuals.forEach((v) => {
       v.machines.forEach((m) => m.update?.(this.clock));
       for (const w of v.workers) {
-        w.t += w.speed * dt;
-        // walk a rounded-rectangle patrol around the structure, pausing to "work"
+        // Alternate between purposeful walking and short work pauses.
+        const working = Math.sin(w.t * 1.8 + w.rx * 0.07) > 0.62;
+        w.t += w.speed * dt * (working ? 0.12 : 1);
+        // Walk a rounded-rectangle patrol around the structure.
         const c = Math.cos(w.t), s = Math.sin(w.t);
         const scale = 1 / Math.max(Math.abs(c), Math.abs(s));
         const x = w.cx + c * scale * w.rx, z = w.cz + s * scale * w.rz;
         const g = w.person.group;
-        const working = Math.sin(w.t * 9 + w.rx) > 0.55;
         if (!working) g.rotation.y = Math.atan2(x - g.position.x, z - g.position.z);
         g.position.x = x;
         g.position.z = z;
         w.person.animate(this.clock * (working ? 7 : 4), working ? 0.3 : 0.6);
         setAnimatedMotion(g, working ? "work" : "walk");
-        g.position.y += 0.06;
       }
     });
   }
