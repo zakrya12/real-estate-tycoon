@@ -343,11 +343,12 @@ export class World {
     this.focus = null;
     this.overview = false;
     this.player.group.visible = true;
-    this.player.group.position.set(lot.x, 0, lot.z + 0.2);
+    const entryZ = (lot.zone === "hotel" ? 13 : lot.zone === "tower" ? 12 : 12) / 2 - 2.2;
+    this.player.group.position.set(lot.x + Math.sin(lot.facing) * entryZ, 0, lot.z + Math.cos(lot.facing) * entryZ);
     this.heading = lot.facing + Math.PI;
-    this.yaw = lot.facing + Math.PI;
-    this.pitch = 0.12;
-    this.dist = 7.2;
+    this.yaw = lot.facing;
+    this.pitch = 0.08;
+    this.dist = 6.5;
     this.near = null;
     this.events.onNear(null);
     return true;
