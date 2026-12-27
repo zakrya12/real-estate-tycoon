@@ -15,7 +15,7 @@ export const ZONE_NAMES: Record<Zone, string> = { villa: "فيلا", tower: "ب�
 export const ZONE_LEVEL: Record<Zone, number> = { villa: 1, tower: 2, hotel: 3 };
 
 export const STYLES: Record<Style, string> = { modern: "عصري", classic: "نجدي تراثي", mediterranean: "متوسطي" };
-export const COLORS = [0xf2efe8, 0xd9c4a0, 0xb98d66, 0x9aa7b2, 0x6f7f8f, 0x3f4650, 0xe8d8c8, 0x8fa58c];
+export const COLORS = [0xf0ece3, 0xd8c9b4, 0xbba58b, 0xaaa9a3, 0x7e817e, 0x44494b, 0xe4d8c8, 0x8d9585];
 export const QUALITIES: Record<Quality, { name: string; cost: number; value: number; time: number }> = {
   standard: { name: "قياسي", cost: 1, value: 1, time: 1 },
   luxury: { name: "فاخر", cost: 1.35, value: 1.48, time: 1.15 },
